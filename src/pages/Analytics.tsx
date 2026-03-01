@@ -6,10 +6,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { DollarSign, Clock, Leaf, Truck, Download, FileText, Sparkles, Loader2, ChevronDown } from "lucide-react";
+import { DollarSign, Clock, Leaf, Truck, Download, FileText, Sparkles, Loader2, ChevronDown, Share2 } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell } from "recharts";
 import { toast } from "sonner";
 import { exportCSV } from "@/lib/export-utils";
+import SocialShareButtons from "@/components/growth/SocialShareButtons";
 
 const costData = [
   { month: "Jan", savings: 2400 }, { month: "Feb", savings: 3100 }, { month: "Mar", savings: 2800 },
@@ -189,6 +190,18 @@ const Analytics = () => {
                 <span className="text-sm text-muted-foreground">Green Score</span>
                 <span className="font-display font-bold text-secondary">A+</span>
               </div>
+            </CardContent>
+          </Card>
+
+          {/* Share Results */}
+          <Card>
+            <CardHeader><CardTitle className="font-display text-lg flex items-center gap-2"><Share2 className="h-5 w-5" /> Share Results</CardTitle></CardHeader>
+            <CardContent className="space-y-3">
+              <p className="text-sm text-muted-foreground">Share your logistics performance with your network</p>
+              <SocialShareButtons
+                text="We saved $21,850 in logistics costs this quarter with RouteFlow AI routing! 🚛📊"
+                url={window.location.origin}
+              />
             </CardContent>
           </Card>
         </div>

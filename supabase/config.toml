@@ -8,3 +8,12 @@ verify_jwt = false
 
 [functions.predict-maintenance]
 verify_jwt = false
+
+[functions.support-chat]
+verify_jwt = false
+
+[functions.referral-signup]
+verify_jwt = false
+
+[functions.churn-prediction]
+verify_jwt = false

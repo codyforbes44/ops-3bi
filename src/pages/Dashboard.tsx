@@ -7,7 +7,10 @@ import OnboardingWizard from "@/components/onboarding/OnboardingWizard";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Truck, Package, Map, DollarSign, Clock, Leaf, TrendingUp, Wrench } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Truck, Package, Map, DollarSign, Clock, Leaf, TrendingUp, Wrench, Users, Loader2 } from "lucide-react";
+import { toast } from "sonner";
 
 const Dashboard = () => {
   const { user, roles, profile } = useAuth();
@@ -19,6 +22,8 @@ const Dashboard = () => {
   const [recentShipments, setRecentShipments] = useState<any[]>([]);
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [maintenanceAlerts, setMaintenanceAlerts] = useState<any[]>([]);
+  const [churnPredictions, setChurnPredictions] = useState<any[]>([]);
+  const [loadingChurn, setLoadingChurn] = useState(false);
 
   // Check onboarding status
   useEffect(() => {
@@ -146,6 +151,59 @@ const Dashboard = () => {
                   </div>
                 ))}
               </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* User Health / Churn Prediction (Admin) */}
+        {isAdmin && (
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <CardTitle className="font-display text-lg flex items-center gap-2">
+                  <Users className="h-5 w-5" /> User Health
+                </CardTitle>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={async () => {
+                    setLoadingChurn(true);
+                    try {
+                      const { data, error } = await supabase.functions.invoke("churn-prediction");
+                      if (error) throw error;
+                      setChurnPredictions(data?.predictions || []);
+                    } catch (e: any) {
+                      toast.error(e.message || "Failed to load predictions");
+                    } finally {
+                      setLoadingChurn(false);
+                    }
+                  }}
+                  disabled={loadingChurn}
+                >
+                  {loadingChurn ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}
+                  Analyze
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent>
+              {churnPredictions.length === 0 ? (
+                <p className="text-center text-muted-foreground py-4 text-sm">Click Analyze to run AI churn prediction</p>
+              ) : (
+                <div className="space-y-2">
+                  {churnPredictions.map((p, i) => (
+                    <div key={i} className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
+                      <div className="space-y-1">
+                        <p className="font-medium text-sm">{p.name}</p>
+                        <p className="text-xs text-muted-foreground">{p.reason}</p>
+                        <p className="text-xs text-primary">{p.recommended_action}</p>
+                      </div>
+                      <Badge variant={p.risk_score === "high" ? "destructive" : p.risk_score === "medium" ? "default" : "secondary"}>
+                        {p.risk_score}
+                      </Badge>
+                    </div>
+                  ))}
+                </div>
+              )}
             </CardContent>
           </Card>
         )}

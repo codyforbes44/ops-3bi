@@ -11,10 +11,10 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
       <div className="flex min-h-screen w-full">
         <AppSidebar />
         <SidebarInset>
-          <header className="flex h-14 items-center gap-4 border-b px-6">
+          <header className="flex h-12 sm:h-14 items-center gap-4 border-b px-4 sm:px-6">
             <SidebarTrigger />
           </header>
-          <main className="flex-1 p-6">{children}</main>
+          <main className="flex-1 p-4 sm:p-6">{children}</main>
         </SidebarInset>
       </div>
       <SupportChat />

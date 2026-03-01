@@ -106,8 +106,13 @@
   }
   body {
     @apply bg-background text-foreground font-sans antialiased;
+    -webkit-tap-highlight-color: transparent;
   }
   h1, h2, h3, h4, h5, h6 {
     font-family: 'Space Grotesk', sans-serif;
+  }
+  /* Touch-friendly tap targets */
+  button, a, [role="button"], input, select, textarea {
+    touch-action: manipulation;
   }
 }

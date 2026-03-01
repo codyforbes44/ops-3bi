@@ -38,6 +38,39 @@ export type Database = {
         }
         Relationships: []
       }
+      audit_logs: {
+        Row: {
+          action: string
+          created_at: string
+          id: string
+          new_data: Json | null
+          old_data: Json | null
+          record_id: string | null
+          table_name: string
+          user_id: string | null
+        }
+        Insert: {
+          action: string
+          created_at?: string
+          id?: string
+          new_data?: Json | null
+          old_data?: Json | null
+          record_id?: string | null
+          table_name: string
+          user_id?: string | null
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          id?: string
+          new_data?: Json | null
+          old_data?: Json | null
+          record_id?: string | null
+          table_name?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       deliveries: {
         Row: {
           created_at: string
@@ -162,6 +195,7 @@ export type Database = {
           created_at: string
           full_name: string | null
           id: string
+          onboarding_progress: Json | null
           phone: string | null
           updated_at: string
         }
@@ -171,6 +205,7 @@ export type Database = {
           created_at?: string
           full_name?: string | null
           id: string
+          onboarding_progress?: Json | null
           phone?: string | null
           updated_at?: string
         }
@@ -180,6 +215,7 @@ export type Database = {
           created_at?: string
           full_name?: string | null
           id?: string
+          onboarding_progress?: Json | null
           phone?: string | null
           updated_at?: string
         }
@@ -190,6 +226,7 @@ export type Database = {
           co2_saved_kg: number | null
           created_at: string
           driver_id: string | null
+          emissions_kg: number | null
           estimated_cost: number | null
           estimated_duration_minutes: number | null
           id: string
@@ -206,6 +243,7 @@ export type Database = {
           co2_saved_kg?: number | null
           created_at?: string
           driver_id?: string | null
+          emissions_kg?: number | null
           estimated_cost?: number | null
           estimated_duration_minutes?: number | null
           id?: string
@@ -222,6 +260,7 @@ export type Database = {
           co2_saved_kg?: number | null
           created_at?: string
           driver_id?: string | null
+          emissions_kg?: number | null
           estimated_cost?: number | null
           estimated_duration_minutes?: number | null
           id?: string
@@ -323,6 +362,30 @@ export type Database = {
         }
         Relationships: []
       }
+      usage_tracking: {
+        Row: {
+          created_at: string
+          id: string
+          month: string
+          optimization_count: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          month: string
+          optimization_count?: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          month?: string
+          optimization_count?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -344,16 +407,47 @@ export type Database = {
         }
         Relationships: []
       }
+      user_settings: {
+        Row: {
+          created_at: string
+          id: string
+          setting_key: string
+          setting_value: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          setting_key: string
+          setting_value?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          setting_key?: string
+          setting_value?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       vehicles: {
         Row: {
           capacity_kg: number
           created_at: string
           fuel_type: string | null
           id: string
+          last_maintenance_date: string | null
           license_plate: string
+          maintenance_notes: string | null
           make: string | null
+          mileage_km: number | null
           model: string | null
           name: string
+          next_maintenance_date: string | null
           status: Database["public"]["Enums"]["vehicle_status"]
           type: string
           updated_at: string
@@ -364,10 +458,14 @@ export type Database = {
           created_at?: string
           fuel_type?: string | null
           id?: string
+          last_maintenance_date?: string | null
           license_plate: string
+          maintenance_notes?: string | null
           make?: string | null
+          mileage_km?: number | null
           model?: string | null
           name: string
+          next_maintenance_date?: string | null
           status?: Database["public"]["Enums"]["vehicle_status"]
           type?: string
           updated_at?: string
@@ -378,10 +476,14 @@ export type Database = {
           created_at?: string
           fuel_type?: string | null
           id?: string
+          last_maintenance_date?: string | null
           license_plate?: string
+          maintenance_notes?: string | null
           make?: string | null
+          mileage_km?: number | null
           model?: string | null
           name?: string
+          next_maintenance_date?: string | null
           status?: Database["public"]["Enums"]["vehicle_status"]
           type?: string
           updated_at?: string

@@ -69,7 +69,7 @@ const Index = () => {
           <h2 className="font-display text-3xl font-bold">Simple, Transparent Pricing</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
             {[
-              { tier: "Free", price: "$0", features: ["5 optimizations/month", "Basic dashboard", "Up to 3 vehicles"] },
+              { tier: "Free", price: "$0", features: ["50 optimizations/month", "Basic dashboard", "Up to 3 vehicles"] },
               { tier: "Pro", price: "$99", features: ["Unlimited optimizations", "Full analytics", "Up to 10 vehicles", "Priority support"], popular: true },
               { tier: "Enterprise", price: "$999", features: ["Unlimited everything", "Custom integrations", "API access", "Dedicated support", "SLA guarantee"] },
             ].map((p) => (

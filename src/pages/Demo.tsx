@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
+import DemoRouteMap from "@/components/demo/DemoRouteMap";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -374,7 +375,7 @@ const Demo = () => {
                   <CardTitle className="text-base font-semibold">Route Optimization Result</CardTitle>
                   <CardDescription className="text-xs">AI-optimized "Chicago Metro Loop" route</CardDescription>
                 </CardHeader>
-                <CardContent className="p-4 sm:p-6 pt-2">
+                <CardContent className="p-4 sm:p-6 pt-2 space-y-4">
                   <motion.div
                     className="grid grid-cols-2 sm:grid-cols-4 gap-4"
                     variants={staggerContainer}
@@ -397,8 +398,19 @@ const Demo = () => {
                       </motion.div>
                     ))}
                   </motion.div>
+
+                  {/* Interactive Map */}
                   <motion.div
-                    className="mt-4 p-3 rounded-lg border bg-muted/50"
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.4, duration: 0.5 }}
+                  >
+                    <p className="text-xs text-muted-foreground mb-2 font-medium">Optimized Route Map</p>
+                    <DemoRouteMap />
+                  </motion.div>
+
+                  <motion.div
+                    className="p-3 rounded-lg border bg-muted/50"
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     transition={{ delay: 0.5, duration: 0.4 }}

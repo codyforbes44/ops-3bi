@@ -17,3 +17,9 @@ verify_jwt = false
 
 [functions.churn-prediction]
 verify_jwt = false
+
+[functions.crm-webhook-inbound]
+verify_jwt = false
+
+[functions.crm-webhook-outbound]
+verify_jwt = false

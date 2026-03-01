@@ -3,8 +3,10 @@ import { MessageCircle, X, Send, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
+import { useIsMobile } from "@/hooks/use-mobile";
 import ChatMessage from "./ChatMessage";
 import { toast } from "sonner";
 
@@ -12,14 +14,86 @@ type Msg = { role: "user" | "assistant"; content: string };
 
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/support-chat`;
 
+const ChatPanel = ({
+  messages,
+  input,
+  setInput,
+  isLoading,
+  send,
+  onClose,
+}: {
+  messages: Msg[];
+  input: string;
+  setInput: (v: string) => void;
+  isLoading: boolean;
+  send: () => void;
+  onClose: () => void;
+}) => {
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+  }, [messages]);
+
+  return (
+    <div className="flex flex-col h-full">
+      {/* Header */}
+      <div className="flex items-center justify-between px-4 py-3 border-b bg-primary text-primary-foreground shrink-0">
+        <div className="flex items-center gap-2">
+          <MessageCircle className="h-5 w-5" />
+          <span className="font-display font-semibold text-sm">RouteFlow Support</span>
+        </div>
+        <button onClick={onClose} className="hover:opacity-80 h-10 w-10 flex items-center justify-center">
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+
+      {/* Messages */}
+      <ScrollArea className="flex-1 px-4" ref={scrollRef}>
+        {messages.length === 0 && (
+          <div className="text-center py-12 text-muted-foreground text-sm">
+            <MessageCircle className="h-8 w-8 mx-auto mb-2 opacity-40" />
+            <p>Hi! How can I help you with RouteFlow?</p>
+          </div>
+        )}
+        {messages.map((msg, i) => (
+          <ChatMessage key={i} role={msg.role} content={msg.content} />
+        ))}
+        {isLoading && messages[messages.length - 1]?.role !== "assistant" && (
+          <div className="flex items-center gap-2 py-3 text-muted-foreground">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            <span className="text-xs">Thinking...</span>
+          </div>
+        )}
+      </ScrollArea>
+
+      {/* Input */}
+      <div className="p-3 border-t shrink-0">
+        <form onSubmit={(e) => { e.preventDefault(); send(); }} className="flex gap-2">
+          <Input
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder="Ask anything..."
+            className="flex-1 text-sm h-10"
+            disabled={isLoading}
+          />
+          <Button size="icon" type="submit" disabled={isLoading || !input.trim()} className="h-10 w-10">
+            <Send className="h-4 w-4" />
+          </Button>
+        </form>
+      </div>
+    </div>
+  );
+};
+
 const SupportChat = () => {
   const { user } = useAuth();
+  const isMobile = useIsMobile();
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [conversationId, setConversationId] = useState<string | null>(null);
-  const scrollRef = useRef<HTMLDivElement>(null);
 
   // Load existing conversation
   useEffect(() => {
@@ -45,12 +119,6 @@ const SupportChat = () => {
     };
     loadConversation();
   }, [user, open]);
-
-  useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-    }
-  }, [messages]);
 
   const ensureConversation = async () => {
     if (conversationId) return conversationId;
@@ -139,7 +207,6 @@ const SupportChat = () => {
         }
       }
 
-      // Save assistant message
       if (convId && assistantSoFar) {
         await supabase.from("chat_messages").insert({
           conversation_id: convId,
@@ -157,6 +224,17 @@ const SupportChat = () => {
 
   if (!user) return null;
 
+  const chatPanel = (
+    <ChatPanel
+      messages={messages}
+      input={input}
+      setInput={setInput}
+      isLoading={isLoading}
+      send={send}
+      onClose={() => setOpen(false)}
+    />
+  );
+
   return (
     <>
       {/* Floating bubble */}
@@ -169,55 +247,19 @@ const SupportChat = () => {
         </button>
       )}
 
-      {/* Chat panel */}
-      {open && (
-        <div className="fixed bottom-6 right-6 z-50 w-[380px] h-[520px] rounded-2xl border bg-background shadow-2xl flex flex-col overflow-hidden">
-          {/* Header */}
-          <div className="flex items-center justify-between px-4 py-3 border-b bg-primary text-primary-foreground">
-            <div className="flex items-center gap-2">
-              <MessageCircle className="h-5 w-5" />
-              <span className="font-display font-semibold text-sm">RouteFlow Support</span>
-            </div>
-            <button onClick={() => setOpen(false)} className="hover:opacity-80">
-              <X className="h-4 w-4" />
-            </button>
+      {/* Mobile: full-screen bottom sheet */}
+      {isMobile ? (
+        <Sheet open={open} onOpenChange={setOpen}>
+          <SheetContent side="bottom" className="h-[85vh] p-0 rounded-t-2xl">
+            {chatPanel}
+          </SheetContent>
+        </Sheet>
+      ) : (
+        open && (
+          <div className="fixed bottom-6 right-6 z-50 w-[380px] h-[520px] rounded-2xl border bg-background shadow-2xl flex flex-col overflow-hidden">
+            {chatPanel}
           </div>
-
-          {/* Messages */}
-          <ScrollArea className="flex-1 px-4" ref={scrollRef}>
-            {messages.length === 0 && (
-              <div className="text-center py-12 text-muted-foreground text-sm">
-                <MessageCircle className="h-8 w-8 mx-auto mb-2 opacity-40" />
-                <p>Hi! How can I help you with RouteFlow?</p>
-              </div>
-            )}
-            {messages.map((msg, i) => (
-              <ChatMessage key={i} role={msg.role} content={msg.content} />
-            ))}
-            {isLoading && messages[messages.length - 1]?.role !== "assistant" && (
-              <div className="flex items-center gap-2 py-3 text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                <span className="text-xs">Thinking...</span>
-              </div>
-            )}
-          </ScrollArea>
-
-          {/* Input */}
-          <div className="p-3 border-t">
-            <form onSubmit={(e) => { e.preventDefault(); send(); }} className="flex gap-2">
-              <Input
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder="Ask anything..."
-                className="flex-1 text-sm"
-                disabled={isLoading}
-              />
-              <Button size="icon" type="submit" disabled={isLoading || !input.trim()}>
-                <Send className="h-4 w-4" />
-              </Button>
-            </form>
-          </div>
-        </div>
+        )
       )}
     </>
   );

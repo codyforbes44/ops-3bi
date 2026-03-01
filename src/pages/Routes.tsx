@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import StatusBadge from "@/components/dashboard/StatusBadge";
+import PageHeader from "@/components/layout/PageHeader";
+import { ResponsiveTable, Column } from "@/components/ui/responsive-table";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
@@ -27,35 +28,17 @@ const Routes = () => {
     if (data) setPendingShipments(data);
   };
 
-  useEffect(() => {
-    fetchRoutes();
-    fetchPendingShipments();
-  }, []);
+  useEffect(() => { fetchRoutes(); fetchPendingShipments(); }, []);
 
   const handleOptimize = async () => {
-    if (pendingShipments.length === 0) {
-      toast.info("No pending shipments to optimize. Create shipments first.");
-      return;
-    }
+    if (pendingShipments.length === 0) { toast.info("No pending shipments to optimize."); return; }
     setOptimizing(true);
     try {
       const { data, error } = await supabase.functions.invoke("optimize-route", {
-        body: {
-          shipment_ids: pendingShipments.map((s) => s.id),
-          green_routing: greenRouting,
-        },
+        body: { shipment_ids: pendingShipments.map((s) => s.id), green_routing: greenRouting },
       });
-
       if (error) throw error;
-      if (data?.error) {
-        if (data.limit_reached) {
-          toast.error("Monthly optimization limit reached. Upgrade to Pro for unlimited.");
-        } else {
-          toast.error(data.error);
-        }
-        return;
-      }
-
+      if (data?.error) { toast.error(data.limit_reached ? "Monthly limit reached. Upgrade to Pro." : data.error); return; }
       toast.success(`Route optimized! ${data.optimization_notes || ""}`);
       fetchRoutes();
     } catch (e: any) {
@@ -65,41 +48,49 @@ const Routes = () => {
     }
   };
 
+  const columns: Column<Tables<"routes">>[] = [
+    { header: "Name", cell: (r) => <span className="font-medium">{r.name || "Unnamed Route"}</span> },
+    { header: "Distance", cell: (r) => r.total_distance_km ? `${r.total_distance_km} km` : "—" },
+    { header: "Duration", cell: (r) => r.estimated_duration_minutes ? `${r.estimated_duration_minutes} min` : "—" },
+    { header: "Est. Cost", cell: (r) => r.estimated_cost ? `$${r.estimated_cost}` : "—" },
+    { header: "CO₂ Saved", cell: (r) => r.co2_saved_kg ? `${r.co2_saved_kg} kg` : "—" },
+    { header: "Emissions", cell: (r) => (r as any).emissions_kg ? `${(r as any).emissions_kg} kg` : "—" },
+    { header: "Status", cell: (r) => <StatusBadge status={r.status} /> },
+  ];
+
   return (
     <DashboardLayout>
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="font-display text-2xl font-bold">Route Optimization</h1>
-            <p className="text-muted-foreground">Plan and optimize delivery routes</p>
-          </div>
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2">
-              <Switch id="green-routing" checked={greenRouting} onCheckedChange={setGreenRouting} />
-              <Label htmlFor="green-routing" className="flex items-center gap-1 text-sm cursor-pointer">
-                <Leaf className="h-4 w-4 text-secondary" /> Eco-Friendly
-              </Label>
-            </div>
-            <Button onClick={handleOptimize} disabled={optimizing}>
-              {optimizing ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Zap className="h-4 w-4 mr-2" />}
-              {optimizing ? "Optimizing..." : "Optimize Routes"}
-            </Button>
-          </div>
-        </div>
+      <div className="space-y-5 sm:space-y-6">
+        <PageHeader
+          title="Route Optimization"
+          subtitle="Plan and optimize delivery routes"
+          actions={
+            <>
+              <div className="flex items-center gap-2">
+                <Switch id="green-routing" checked={greenRouting} onCheckedChange={setGreenRouting} />
+                <Label htmlFor="green-routing" className="flex items-center gap-1 text-sm cursor-pointer">
+                  <Leaf className="h-4 w-4 text-secondary" /> <span className="hidden sm:inline">Eco-Friendly</span>
+                </Label>
+              </div>
+              <Button size="sm" onClick={handleOptimize} disabled={optimizing}>
+                {optimizing ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Zap className="h-4 w-4 mr-2" />}
+                {optimizing ? "Optimizing..." : "Optimize"}
+              </Button>
+            </>
+          }
+        />
 
-        {/* Map Placeholder */}
         <Card>
           <CardContent className="p-0">
-            <div className="h-64 bg-muted rounded-lg flex items-center justify-center">
-              <div className="text-center space-y-2">
-                <RouteIcon className="h-12 w-12 text-muted-foreground mx-auto" />
-                <p className="text-muted-foreground">Map integration ready — add your Google Maps API key in Settings → Integrations</p>
+            <div className="h-48 sm:h-64 bg-muted rounded-lg flex items-center justify-center">
+              <div className="text-center space-y-2 px-4">
+                <RouteIcon className="h-10 w-10 sm:h-12 sm:w-12 text-muted-foreground mx-auto" />
+                <p className="text-muted-foreground text-sm">Map integration ready — add your API key in Settings</p>
               </div>
             </div>
           </CardContent>
         </Card>
 
-        {/* Pending shipments info */}
         {pendingShipments.length > 0 && (
           <Card>
             <CardContent className="py-3">
@@ -113,36 +104,7 @@ const Routes = () => {
         <Card>
           <CardHeader><CardTitle className="font-display text-lg flex items-center gap-2"><RouteIcon className="h-5 w-5" /> Routes ({routes.length})</CardTitle></CardHeader>
           <CardContent>
-            {routes.length === 0 ? (
-              <p className="text-center text-muted-foreground py-8">No routes yet. Create shipments and optimize routes to get started.</p>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Distance</TableHead>
-                    <TableHead>Duration</TableHead>
-                    <TableHead>Est. Cost</TableHead>
-                    <TableHead>CO₂ Saved</TableHead>
-                    <TableHead>Emissions</TableHead>
-                    <TableHead>Status</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {routes.map((r) => (
-                    <TableRow key={r.id}>
-                      <TableCell className="font-medium">{r.name || "Unnamed Route"}</TableCell>
-                      <TableCell>{r.total_distance_km ? `${r.total_distance_km} km` : "—"}</TableCell>
-                      <TableCell>{r.estimated_duration_minutes ? `${r.estimated_duration_minutes} min` : "—"}</TableCell>
-                      <TableCell>{r.estimated_cost ? `$${r.estimated_cost}` : "—"}</TableCell>
-                      <TableCell>{r.co2_saved_kg ? `${r.co2_saved_kg} kg` : "—"}</TableCell>
-                      <TableCell>{(r as any).emissions_kg ? `${(r as any).emissions_kg} kg` : "—"}</TableCell>
-                      <TableCell><StatusBadge status={r.status} /></TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
+            <ResponsiveTable data={routes} columns={columns} keyExtractor={(r) => r.id} emptyMessage="No routes yet. Create shipments and optimize routes to get started." />
           </CardContent>
         </Card>
       </div>

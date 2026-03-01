@@ -82,10 +82,13 @@ const Routes = () => {
 
         <Card>
           <CardContent className="p-0">
-            <div className="h-48 sm:h-64 bg-muted rounded-lg flex items-center justify-center">
-              <div className="text-center space-y-2 px-4">
-                <RouteIcon className="h-10 w-10 sm:h-12 sm:w-12 text-muted-foreground mx-auto" />
-                <p className="text-muted-foreground text-sm">Map integration ready — add your API key in Settings</p>
+            <div className="h-48 sm:h-64 rounded-lg flex flex-col items-center justify-center bg-muted/50 space-y-3 px-4">
+              <div className="h-12 w-12 rounded-xl bg-primary/10 flex items-center justify-center">
+                <RouteIcon className="h-6 w-6 text-primary" />
+              </div>
+              <div className="text-center space-y-1">
+                <p className="font-display font-semibold text-sm">Route Visualization</p>
+                <p className="text-muted-foreground text-xs max-w-xs">Optimized routes will appear on the map once you create shipments and run optimization.</p>
               </div>
             </div>
           </CardContent>

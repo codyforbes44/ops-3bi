@@ -76,6 +76,7 @@ const AppSidebar = () => {
                     isActive={location.pathname === item.path}
                     onClick={() => navigate(item.path)}
                     tooltip={item.label}
+                    aria-current={location.pathname === item.path ? "page" : undefined}
                   >
                     <item.icon className="h-4 w-4" />
                     <span>{item.label}</span>

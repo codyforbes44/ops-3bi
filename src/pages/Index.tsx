@@ -42,8 +42,11 @@ const Index = () => {
             <Button size="lg" className="w-full sm:w-auto" onClick={() => navigate("/auth")}>
               Start Free Trial <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
-            <Button size="lg" variant="outline" className="w-full sm:w-auto" onClick={() => navigate("/demo")}>View Demo</Button>
+            <Button size="lg" variant="outline" className="w-full sm:w-auto" onClick={() => navigate("/demo")}>
+              <Zap className="mr-2 h-4 w-4" /> View Demo
+            </Button>
           </div>
+          <p className="text-sm text-muted-foreground pt-2">Trusted by 500+ logistics teams worldwide</p>
         </section>
 
         {/* Features */}

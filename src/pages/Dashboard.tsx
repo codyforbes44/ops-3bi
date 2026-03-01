@@ -236,7 +236,6 @@ const Dashboard = () => {
             <CollapsibleContent className="sm:!block">
               <CRMOrdersWidget />
             </CollapsibleContent>
-            <div className="hidden sm:block"><CRMOrdersWidget /></div>
           </Collapsible>
         )}
 
@@ -252,7 +251,6 @@ const Dashboard = () => {
             <CollapsibleContent className="sm:!block">
               <ERPInventoryWidget />
             </CollapsibleContent>
-            <div className="hidden sm:block"><ERPInventoryWidget /></div>
           </Collapsible>
         )}
 

@@ -1,83 +1,176 @@
 
+# Comprehensive UX Refactor -- Mobile-First Polish
 
-# View Demo - Complete Interactive Experience
+## Overview
+After reviewing every page, component, and feature across the entire app, this plan addresses UX gaps, inconsistencies, and mobile pain points to deliver a polished, professional experience on all device types.
 
-## Problem
+---
 
-The "View Demo" button on the landing page (line 45 of `Index.tsx`) has **no onClick handler** -- it does nothing when clicked. This is a dead button that undermines user trust and wastes a critical conversion opportunity.
+## 1. Dashboard Page -- Fix Duplicate Widget Rendering
 
-## Solution
+**Problem:** CRM Orders and ERP Inventory widgets render twice on desktop (once inside `CollapsibleContent` and again in a `hidden sm:block` div). This is wasteful and causes duplicate data fetching.
 
-Build a dedicated `/demo` page that provides a fully interactive, read-only walkthrough of the platform using realistic mock data -- no account required. This lets prospects experience RouteFlow's value before committing to sign up.
+**Fix:** Remove the duplicate `<div className="hidden sm:block">` renders. Instead, keep the Collapsible but default it open on desktop and closed on mobile (already done via state, just remove the duplicate DOM).
 
-## What the Demo Will Include
+---
 
-### Demo Dashboard (main view)
-A self-contained page that mirrors the real Dashboard layout with pre-populated mock data:
+## 2. Onboarding Wizard -- Mobile-Friendly Bottom Sheet
 
-- **KPI Cards**: 12 active vehicles, 847 total shipments, 1,203 deliveries completed, 34 active routes -- with trend arrows showing growth
-- **Cost Savings Chart**: Bar chart with 6 months of sample savings data ($2,400 to $5,100/month)
-- **Delivery Performance Chart**: Line chart showing on-time vs late rates trending upward
-- **Fleet Utilization Pie Chart**: 65% active, 20% idle, 15% maintenance
-- **Recent Shipments Table**: 5 realistic shipments with reference numbers, addresses, statuses, and priorities
-- **Quick Stats**: Avg delivery time (2.4 hrs), deliveries/day (47), cost/delivery ($18.40), green score (A+)
+**Problem:** The onboarding wizard uses a fixed `Dialog` that doesn't adapt to mobile. On small screens the dialog can feel cramped and isn't swipe-dismissible.
 
-### Interactive Feature Tabs
-Tabbed sections visitors can click through to explore key modules:
+**Fix:** Convert to `AdaptiveDialog` (Dialog on desktop, Drawer on mobile) for consistent behavior. Add safe-area padding for notched devices.
 
-1. **Route Optimization** -- Shows a mock optimized route result with distance, time saved, cost, and CO2 reduction
-2. **Shipment Tracking** -- Displays a sample shipment lifecycle from pending through delivered with timeline visualization
-3. **Fleet Management** -- Shows a sample vehicle list with predictive maintenance alerts
-4. **Analytics & AI** -- Displays sample AI-generated insights (e.g., "Route efficiency improved 12% this quarter")
+---
 
-### Persistent CTA Banner
-A sticky bottom bar with "Start Free Trial" button that follows the user as they explore the demo, making conversion seamless.
+## 3. Auth Page -- Mobile Input & Keyboard UX
 
-### Demo Badge
-A floating "Demo Mode" badge in the top corner so visitors always know they're viewing sample data.
+**Problem:** On mobile, the auth form works but lacks visual feedback and touch-friendly spacing. The role selector on signup could confuse new users.
 
-## Technical Approach
+**Fix:**
+- Add `autoComplete` attributes to email/password fields for password managers
+- Add a brief helper text below the role selector explaining each role
+- Increase input height to `h-12` on mobile for better tap targets
+- Add a "Back to home" link for navigation clarity
 
-### New File: `src/pages/Demo.tsx`
-- Single self-contained page with all mock data defined inline (no database queries)
-- Reuses existing UI components: `KPICard`, `StatusBadge`, `ResponsiveTable`, `Card`, `Badge`, `Tabs`
-- Reuses existing chart components from recharts (same patterns as Analytics page)
-- Fully responsive using the same mobile-first patterns already in the codebase
-- No authentication required -- public route
+---
 
-### Modified Files
+## 4. Landing Page (Index) -- Mobile CTA & Social Proof
 
-**`src/pages/Index.tsx`** (1 line change)
-- Add `onClick={() => navigate("/demo")}` to the "View Demo" button
+**Problem:** The hero section works but lacks social proof and the pricing cards could use better mobile spacing.
 
-**`src/App.tsx`** (2 lines)
-- Import Demo page
-- Add `<Route path="/demo" element={<Demo />} />` as a public route (no `ProtectedRoute` wrapper)
+**Fix:**
+- Add a small trust indicator (e.g., "Trusted by 500+ logistics teams") below the hero CTA
+- Improve pricing card spacing on mobile (less horizontal padding waste)
+- Make the "View Demo" button more prominent with an icon
 
-### No database changes needed
-All demo data is hardcoded mock data -- no new tables, migrations, or edge functions required.
+---
 
-## Mock Data Highlights
+## 5. Navigation & Sidebar -- Active State & Mobile Gestures
 
-The demo will feature realistic logistics data to make it feel authentic:
-- **Shipments**: "SHP-2026-0847" from "142 Industrial Blvd, Chicago" to "89 Commerce Dr, Milwaukee" -- status "in_transit", priority "high"
-- **Vehicles**: "Express Van #7", license plate "RF-4521", type "van", 1500kg capacity, 45,200km mileage
-- **Routes**: "Chicago Metro Loop", 127.4 km, 185 min, $342 estimated cost, 8.2 kg CO2 saved
-- **AI Insight**: "Consolidating Tuesday/Thursday routes could save $2,100/month and reduce fleet idle time by 18%"
+**Problem:** The sidebar is functional but the mobile experience could be improved with better touch feedback.
 
-## User Flow
+**Fix:**
+- Add `aria-current="page"` to the active nav item for accessibility
+- Ensure the sidebar close button has adequate touch target (44px)
+- Add subtle transition animation when sidebar opens/closes on mobile
 
-```text
-Landing Page --> Click "View Demo" --> /demo page loads
-  |
-  +--> Browse KPI cards, charts, tables (all mock data)
-  +--> Click through tabs: Routes, Tracking, Fleet, Analytics
-  +--> See AI insights, maintenance alerts, cost savings
-  +--> Click "Start Free Trial" (sticky CTA) --> /auth
-```
+---
 
-## Implementation Order
-1. Create `src/pages/Demo.tsx` with all mock data and interactive tabs
-2. Wire the "View Demo" button in `Index.tsx`
-3. Register the `/demo` route in `App.tsx`
+## 6. Shipments Page -- Better Empty State & Form UX
 
+**Problem:** The form uses a grid for cargo type and weight that can feel cramped on small mobile screens (grid-cols-2 on 320px widths).
+
+**Fix:**
+- Make the form grid stack to single column on very small screens (`grid-cols-1 sm:grid-cols-2`)
+- Add loading state while shipments fetch
+- Add a search/filter bar for the shipments table
+
+---
+
+## 7. Routes Page -- Replace Placeholder Map
+
+**Problem:** The Routes page shows a static placeholder ("Map integration ready -- add your API key") which looks unfinished.
+
+**Fix:** Replace with the existing `DemoRouteMap` component or a meaningful empty state that explains the value proposition rather than showing a blank box.
+
+---
+
+## 8. Deliveries Page -- Add Loading State & Realtime
+
+**Problem:** No loading indicator while data fetches. No realtime subscription (unlike Dashboard and Fleet).
+
+**Fix:**
+- Add a loading skeleton/spinner while data loads
+- Add realtime subscription for delivery status changes
+- Add empty state with actionable guidance
+
+---
+
+## 9. Analytics Page -- Charts Touch Interaction
+
+**Problem:** Recharts tooltips can be hard to trigger on mobile touch devices. Pie chart labels overlap on small screens.
+
+**Fix:**
+- Disable pie chart labels on mobile (use legend instead)
+- Add `cursor="pointer"` to interactive chart elements
+- Ensure chart containers have minimum touch-friendly heights
+
+---
+
+## 10. Settings Page -- Form Validation & Feedback
+
+**Problem:** Profile save has no validation. The "Upgrade" button does nothing.
+
+**Fix:**
+- Add basic validation (name not empty)
+- Make the Upgrade button open a toast explaining it's coming soon, or link to a pricing section
+- Add a confirmation indicator after saving (checkmark animation)
+
+---
+
+## 11. Global -- Loading States & Error Boundaries
+
+**Problem:** Most pages have no loading state between navigation. If data fetch fails, there's no user-facing error message.
+
+**Fix:**
+- Add a consistent loading skeleton component used across all data pages
+- Add error handling with retry button for failed data fetches
+- Add `<Suspense>` boundaries with a fallback spinner
+
+---
+
+## 12. Global -- Consistent Empty States
+
+**Problem:** Empty states vary in style and helpfulness across pages.
+
+**Fix:** Create a reusable `EmptyState` component with icon, title, description, and optional CTA button. Use consistently across Fleet, Drivers, Shipments, Deliveries, CRM, and ERP pages.
+
+---
+
+## 13. Support Chat -- Safe Area on Mobile
+
+**Problem:** The floating chat bubble at `bottom-6 right-6` can overlap with mobile browser navigation bars or notch areas.
+
+**Fix:** Add `pb-safe` or increase bottom offset to `bottom-20` on mobile to clear bottom navigation bars. Ensure the chat sheet respects safe areas.
+
+---
+
+## 14. NotFound Page -- Better Navigation
+
+**Problem:** The 404 page uses `<a href="/">` which causes a full page reload instead of client-side navigation.
+
+**Fix:** Use `useNavigate` or `<Link>` from react-router-dom for smooth client-side navigation.
+
+---
+
+## 15. Accessibility Improvements
+
+**Fix across all pages:**
+- Add `aria-label` to icon-only buttons (theme toggle, sidebar trigger, chat bubble)
+- Ensure all form inputs have associated labels
+- Add `role="status"` to loading indicators
+- Add keyboard navigation support for the onboarding wizard (arrow keys)
+
+---
+
+## Technical Summary
+
+| Area | Files Modified |
+|------|---------------|
+| Dashboard duplicate fix | `src/pages/Dashboard.tsx` |
+| Onboarding adaptive dialog | `src/components/onboarding/OnboardingWizard.tsx` |
+| Auth mobile polish | `src/pages/Auth.tsx` |
+| Landing page polish | `src/pages/Index.tsx` |
+| Sidebar accessibility | `src/components/layout/AppSidebar.tsx` |
+| Shipments form fix | `src/pages/Shipments.tsx` |
+| Routes placeholder | `src/pages/Routes.tsx` |
+| Deliveries loading + realtime | `src/pages/Deliveries.tsx` |
+| Analytics chart mobile | `src/pages/Analytics.tsx` |
+| Settings validation | `src/pages/Settings.tsx` |
+| Empty state component | `src/components/ui/empty-state.tsx` (new) |
+| Loading skeleton | Already exists, apply more broadly |
+| NotFound navigation | `src/pages/NotFound.tsx` |
+| Chat safe area | `src/components/chat/SupportChat.tsx` |
+| CRM/ERP minor polish | `src/pages/CRM.tsx`, `src/pages/ERP.tsx` |
+
+**Estimated scope:** ~15 files modified, 1 new component created. All changes are non-breaking and preserve existing functionality.

@@ -127,6 +127,226 @@ export type Database = {
           },
         ]
       }
+      crm_connections: {
+        Row: {
+          api_key_ref: string
+          automation_rules: Json
+          created_at: string
+          display_name: string
+          field_mapping: Json
+          id: string
+          is_active: boolean
+          is_test_mode: boolean
+          last_sync_at: string | null
+          provider: string
+          user_id: string
+          webhook_url_outbound: string | null
+        }
+        Insert: {
+          api_key_ref?: string
+          automation_rules?: Json
+          created_at?: string
+          display_name?: string
+          field_mapping?: Json
+          id?: string
+          is_active?: boolean
+          is_test_mode?: boolean
+          last_sync_at?: string | null
+          provider?: string
+          user_id: string
+          webhook_url_outbound?: string | null
+        }
+        Update: {
+          api_key_ref?: string
+          automation_rules?: Json
+          created_at?: string
+          display_name?: string
+          field_mapping?: Json
+          id?: string
+          is_active?: boolean
+          is_test_mode?: boolean
+          last_sync_at?: string | null
+          provider?: string
+          user_id?: string
+          webhook_url_outbound?: string | null
+        }
+        Relationships: []
+      }
+      crm_contacts: {
+        Row: {
+          address: string | null
+          company: string | null
+          created_at: string
+          crm_connection_id: string
+          email: string | null
+          external_id: string | null
+          id: string
+          is_test: boolean
+          metadata: Json
+          name: string
+          phone: string | null
+          priority_level: string
+          synced_at: string
+          user_id: string
+        }
+        Insert: {
+          address?: string | null
+          company?: string | null
+          created_at?: string
+          crm_connection_id: string
+          email?: string | null
+          external_id?: string | null
+          id?: string
+          is_test?: boolean
+          metadata?: Json
+          name?: string
+          phone?: string | null
+          priority_level?: string
+          synced_at?: string
+          user_id: string
+        }
+        Update: {
+          address?: string | null
+          company?: string | null
+          created_at?: string
+          crm_connection_id?: string
+          email?: string | null
+          external_id?: string | null
+          id?: string
+          is_test?: boolean
+          metadata?: Json
+          name?: string
+          phone?: string | null
+          priority_level?: string
+          synced_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_contacts_crm_connection_id_fkey"
+            columns: ["crm_connection_id"]
+            isOneToOne: false
+            referencedRelation: "crm_connections"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_orders: {
+        Row: {
+          auto_create_shipment: boolean
+          contact_id: string | null
+          created_at: string
+          crm_connection_id: string
+          external_id: string | null
+          id: string
+          is_test: boolean
+          items: Json
+          notes: string | null
+          order_number: string | null
+          priority: string
+          shipping_address: string | null
+          status: string
+          synced_at: string
+          total_value: number | null
+          user_id: string
+        }
+        Insert: {
+          auto_create_shipment?: boolean
+          contact_id?: string | null
+          created_at?: string
+          crm_connection_id: string
+          external_id?: string | null
+          id?: string
+          is_test?: boolean
+          items?: Json
+          notes?: string | null
+          order_number?: string | null
+          priority?: string
+          shipping_address?: string | null
+          status?: string
+          synced_at?: string
+          total_value?: number | null
+          user_id: string
+        }
+        Update: {
+          auto_create_shipment?: boolean
+          contact_id?: string | null
+          created_at?: string
+          crm_connection_id?: string
+          external_id?: string | null
+          id?: string
+          is_test?: boolean
+          items?: Json
+          notes?: string | null
+          order_number?: string | null
+          priority?: string
+          shipping_address?: string | null
+          status?: string
+          synced_at?: string
+          total_value?: number | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_orders_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "crm_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_orders_crm_connection_id_fkey"
+            columns: ["crm_connection_id"]
+            isOneToOne: false
+            referencedRelation: "crm_connections"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_sync_logs: {
+        Row: {
+          created_at: string
+          crm_connection_id: string
+          direction: string
+          error_message: string | null
+          event_type: string
+          id: string
+          payload: Json
+          status: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          crm_connection_id: string
+          direction?: string
+          error_message?: string | null
+          event_type?: string
+          id?: string
+          payload?: Json
+          status?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          crm_connection_id?: string
+          direction?: string
+          error_message?: string | null
+          event_type?: string
+          id?: string
+          payload?: Json
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_sync_logs_crm_connection_id_fkey"
+            columns: ["crm_connection_id"]
+            isOneToOne: false
+            referencedRelation: "crm_connections"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       deliveries: {
         Row: {
           created_at: string

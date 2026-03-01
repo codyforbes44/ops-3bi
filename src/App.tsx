@@ -16,6 +16,7 @@ import RoutesPage from "./pages/Routes";
 import Deliveries from "./pages/Deliveries";
 import Analytics from "./pages/Analytics";
 import Settings from "./pages/Settings";
+import CRM from "./pages/CRM";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -39,6 +40,7 @@ const App = () => (
               <Route path="/deliveries" element={<ProtectedRoute><Deliveries /></ProtectedRoute>} />
               <Route path="/analytics" element={<ProtectedRoute allowedRoles={["admin"]}><Analytics /></ProtectedRoute>} />
               <Route path="/settings" element={<ProtectedRoute allowedRoles={["admin"]}><Settings /></ProtectedRoute>} />
+              <Route path="/crm" element={<ProtectedRoute allowedRoles={["admin", "dispatcher"]}><CRM /></ProtectedRoute>} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </AuthProvider>

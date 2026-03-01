@@ -42,7 +42,7 @@ const Index = () => {
             <Button size="lg" className="w-full sm:w-auto" onClick={() => navigate("/auth")}>
               Start Free Trial <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
-            <Button size="lg" variant="outline" className="w-full sm:w-auto">View Demo</Button>
+            <Button size="lg" variant="outline" className="w-full sm:w-auto" onClick={() => navigate("/demo")}>View Demo</Button>
           </div>
         </section>
 

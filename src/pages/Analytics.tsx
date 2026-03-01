@@ -1,10 +1,16 @@
+import { useState } from "react";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import KPICard from "@/components/dashboard/KPICard";
+import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { DollarSign, Clock, Leaf, TrendingUp, Truck, Package } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { DollarSign, Clock, Leaf, Truck, Download, FileText, Sparkles, Loader2, ChevronDown } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell } from "recharts";
+import { toast } from "sonner";
+import { exportCSV } from "@/lib/export-utils";
 
-// Mock analytics data for demo
 const costData = [
   { month: "Jan", savings: 2400 }, { month: "Feb", savings: 3100 }, { month: "Mar", savings: 2800 },
   { month: "Apr", savings: 4200 }, { month: "May", savings: 3800 }, { month: "Jun", savings: 5100 },
@@ -18,16 +24,98 @@ const deliveryPerformance = [
 const fleetUtil = [
   { name: "Active", value: 65 }, { name: "Idle", value: 20 }, { name: "Maintenance", value: 15 },
 ];
-const COLORS = ["hsl(210, 80%, 42%)", "hsl(215, 15%, 47%)", "hsl(38, 92%, 50%)"];
+const COLORS = ["hsl(var(--primary))", "hsl(var(--muted-foreground))", "hsl(var(--warning))"];
+
+type Insight = { title: string; description: string; category: string; impact: string };
 
 const Analytics = () => {
+  const [insights, setInsights] = useState<Insight[]>([]);
+  const [loadingInsights, setLoadingInsights] = useState(false);
+  const [insightsOpen, setInsightsOpen] = useState(true);
+
+  const fetchInsights = async () => {
+    setLoadingInsights(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("analytics-insights");
+      if (error) throw error;
+      if (data?.error) { toast.error(data.error); return; }
+      setInsights(data.insights || []);
+      setInsightsOpen(true);
+    } catch (e: any) {
+      toast.error(e.message || "Failed to fetch insights");
+    } finally {
+      setLoadingInsights(false);
+    }
+  };
+
+  const handleExportCSV = () => {
+    exportCSV(costData, "routeflow-cost-savings");
+    toast.success("CSV exported");
+  };
+
+  const handleExportPDF = () => {
+    window.print();
+  };
+
+  const impactColor = (impact: string) => {
+    switch (impact) {
+      case "high": return "destructive";
+      case "medium": return "default";
+      default: return "secondary";
+    }
+  };
+
   return (
     <DashboardLayout>
-      <div className="space-y-6">
-        <div>
-          <h1 className="font-display text-2xl font-bold">Analytics & Reporting</h1>
-          <p className="text-muted-foreground">Track performance, costs, and sustainability</p>
+      <div className="space-y-6 print:space-y-4">
+        <div className="flex items-center justify-between print:hidden">
+          <div>
+            <h1 className="font-display text-2xl font-bold">Analytics & Reporting</h1>
+            <p className="text-muted-foreground">Track performance, costs, and sustainability</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={handleExportCSV}>
+              <Download className="h-4 w-4 mr-1" /> CSV
+            </Button>
+            <Button variant="outline" size="sm" onClick={handleExportPDF}>
+              <FileText className="h-4 w-4 mr-1" /> PDF
+            </Button>
+            <Button size="sm" onClick={fetchInsights} disabled={loadingInsights}>
+              {loadingInsights ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Sparkles className="h-4 w-4 mr-1" />}
+              AI Insights
+            </Button>
+          </div>
         </div>
+
+        {/* AI Insights */}
+        {insights.length > 0 && (
+          <Collapsible open={insightsOpen} onOpenChange={setInsightsOpen}>
+            <Card className="border-primary/30">
+              <CollapsibleTrigger asChild>
+                <CardHeader className="cursor-pointer">
+                  <CardTitle className="font-display text-lg flex items-center gap-2">
+                    <Sparkles className="h-5 w-5 text-primary" /> AI Insights
+                    <ChevronDown className={`h-4 w-4 ml-auto transition-transform ${insightsOpen ? "rotate-180" : ""}`} />
+                  </CardTitle>
+                </CardHeader>
+              </CollapsibleTrigger>
+              <CollapsibleContent>
+                <CardContent className="space-y-3 pt-0">
+                  {insights.map((insight, i) => (
+                    <div key={i} className="p-3 rounded-lg bg-muted/50 space-y-1">
+                      <div className="flex items-center gap-2">
+                        <p className="font-medium text-sm">{insight.title}</p>
+                        <Badge variant={impactColor(insight.impact) as any} className="text-xs">{insight.impact}</Badge>
+                        <Badge variant="outline" className="text-xs">{insight.category}</Badge>
+                      </div>
+                      <p className="text-sm text-muted-foreground">{insight.description}</p>
+                    </div>
+                  ))}
+                </CardContent>
+              </CollapsibleContent>
+            </Card>
+          </Collapsible>
+        )}
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <KPICard title="Total Cost Savings" value="$21,850" icon={DollarSign} variant="success" trend={{ value: 18, isPositive: true }} />
@@ -42,11 +130,11 @@ const Analytics = () => {
             <CardContent>
               <ResponsiveContainer width="100%" height={250}>
                 <BarChart data={costData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(214, 20%, 88%)" />
+                  <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
                   <XAxis dataKey="month" fontSize={12} />
                   <YAxis fontSize={12} tickFormatter={(v) => `$${v}`} />
                   <Tooltip formatter={(v: number) => [`$${v}`, "Savings"]} />
-                  <Bar dataKey="savings" fill="hsl(160, 45%, 40%)" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="savings" fill="hsl(var(--secondary))" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </CardContent>
@@ -57,12 +145,12 @@ const Analytics = () => {
             <CardContent>
               <ResponsiveContainer width="100%" height={250}>
                 <LineChart data={deliveryPerformance}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(214, 20%, 88%)" />
+                  <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
                   <XAxis dataKey="month" fontSize={12} />
                   <YAxis fontSize={12} tickFormatter={(v) => `${v}%`} />
                   <Tooltip formatter={(v: number, name: string) => [`${v}%`, name === "onTime" ? "On-Time" : "Late"]} />
-                  <Line type="monotone" dataKey="onTime" stroke="hsl(210, 80%, 42%)" strokeWidth={2} dot={{ r: 4 }} />
-                  <Line type="monotone" dataKey="late" stroke="hsl(0, 72%, 51%)" strokeWidth={2} dot={{ r: 4 }} />
+                  <Line type="monotone" dataKey="onTime" stroke="hsl(var(--primary))" strokeWidth={2} dot={{ r: 4 }} />
+                  <Line type="monotone" dataKey="late" stroke="hsl(var(--destructive))" strokeWidth={2} dot={{ r: 4 }} />
                 </LineChart>
               </ResponsiveContainer>
             </CardContent>
@@ -99,7 +187,7 @@ const Analytics = () => {
               </div>
               <div className="flex justify-between items-center py-2">
                 <span className="text-sm text-muted-foreground">Green Score</span>
-                <span className="font-display font-bold text-success">A+</span>
+                <span className="font-display font-bold text-secondary">A+</span>
               </div>
             </CardContent>
           </Card>

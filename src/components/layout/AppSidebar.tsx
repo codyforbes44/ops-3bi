@@ -1,5 +1,6 @@
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import ThemeToggle from "@/components/ThemeToggle";
 import {
   Sidebar,
   SidebarContent,
@@ -24,7 +25,6 @@ const AppSidebar = () => {
 
   const isAdmin = roles.includes("admin");
   const isDispatcher = roles.includes("dispatcher");
-  const isDriver = roles.includes("driver");
 
   const navItems = [
     { label: "Dashboard", icon: LayoutDashboard, path: "/dashboard", show: true },
@@ -80,7 +80,11 @@ const AppSidebar = () => {
         </SidebarGroup>
       </SidebarContent>
 
-      <SidebarFooter className="p-4">
+      <SidebarFooter className="p-4 space-y-3">
+        <div className="flex items-center justify-between">
+          <span className="text-xs text-sidebar-foreground/50">Theme</span>
+          <ThemeToggle />
+        </div>
         <div className="flex items-center gap-3">
           <Avatar className="h-8 w-8">
             <AvatarFallback className="bg-sidebar-primary text-sidebar-primary-foreground text-xs">{initials}</AvatarFallback>

@@ -1,1 +1,10 @@
 project_id = "uxjztksepdfgoaalluki"
+
+[functions.optimize-route]
+verify_jwt = false
+
+[functions.analytics-insights]
+verify_jwt = false
+
+[functions.predict-maintenance]
+verify_jwt = false

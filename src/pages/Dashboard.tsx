@@ -3,19 +3,39 @@ import { useAuth } from "@/contexts/AuthContext";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import KPICard from "@/components/dashboard/KPICard";
 import StatusBadge from "@/components/dashboard/StatusBadge";
+import OnboardingWizard from "@/components/onboarding/OnboardingWizard";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Truck, Package, Map, DollarSign, Clock, Leaf, TrendingUp } from "lucide-react";
+import { Truck, Package, Map, DollarSign, Clock, Leaf, TrendingUp, Wrench } from "lucide-react";
 
 const Dashboard = () => {
-  const { roles, profile } = useAuth();
+  const { user, roles, profile } = useAuth();
   const isAdmin = roles.includes("admin");
   const isDispatcher = roles.includes("dispatcher");
   const isDriver = roles.includes("driver");
 
   const [stats, setStats] = useState({ vehicles: 0, shipments: 0, deliveries: 0, routes: 0 });
   const [recentShipments, setRecentShipments] = useState<any[]>([]);
+  const [showOnboarding, setShowOnboarding] = useState(false);
+  const [maintenanceAlerts, setMaintenanceAlerts] = useState<any[]>([]);
+
+  // Check onboarding status
+  useEffect(() => {
+    if (user) {
+      supabase
+        .from("profiles")
+        .select("onboarding_progress")
+        .eq("id", user.id)
+        .single()
+        .then(({ data }) => {
+          const progress = data?.onboarding_progress as any;
+          if (!progress || !progress.completed) {
+            setShowOnboarding(true);
+          }
+        });
+    }
+  }, [user]);
 
   useEffect(() => {
     const fetchStats = async () => {
@@ -42,12 +62,38 @@ const Dashboard = () => {
       if (data) setRecentShipments(data);
     };
 
+    const fetchMaintenanceAlerts = async () => {
+      const { data } = await supabase
+        .from("vehicles")
+        .select("id, name, next_maintenance_date, mileage_km, status")
+        .not("next_maintenance_date", "is", null)
+        .order("next_maintenance_date", { ascending: true })
+        .limit(5);
+      if (data) setMaintenanceAlerts(data.filter((v) => {
+        if (!v.next_maintenance_date) return false;
+        const diff = new Date(v.next_maintenance_date).getTime() - Date.now();
+        return diff < 14 * 24 * 60 * 60 * 1000; // within 14 days
+      }));
+    };
+
     fetchStats();
     fetchRecent();
-  }, []);
+    if (isAdmin || isDispatcher) fetchMaintenanceAlerts();
+
+    // Realtime subscriptions
+    const channel = supabase
+      .channel("dashboard-realtime")
+      .on("postgres_changes", { event: "*", schema: "public", table: "shipments" }, () => { fetchStats(); fetchRecent(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "vehicles" }, () => { fetchStats(); fetchMaintenanceAlerts(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "deliveries" }, () => fetchStats())
+      .subscribe();
+
+    return () => { supabase.removeChannel(channel); };
+  }, [isAdmin, isDispatcher]);
 
   return (
     <DashboardLayout>
+      <OnboardingWizard open={showOnboarding} onComplete={() => setShowOnboarding(false)} />
       <div className="space-y-6">
         <div>
           <h1 className="font-display text-2xl font-bold">
@@ -71,7 +117,7 @@ const Dashboard = () => {
           )}
         </div>
 
-        {/* Admin / Dispatcher KPIs */}
+        {/* Admin KPIs */}
         {isAdmin && (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <KPICard title="Est. Fuel Savings" value="$12,450" icon={DollarSign} variant="success" subtitle="This month" trend={{ value: 18, isPositive: true }} />
@@ -80,7 +126,31 @@ const Dashboard = () => {
           </div>
         )}
 
-        {/* Recent Shipments Table */}
+        {/* Maintenance Alerts */}
+        {(isAdmin || isDispatcher) && maintenanceAlerts.length > 0 && (
+          <Card className="border-warning/50">
+            <CardHeader>
+              <CardTitle className="font-display text-lg flex items-center gap-2 text-warning">
+                <Wrench className="h-5 w-5" /> Upcoming Maintenance
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-2">
+                {maintenanceAlerts.map((v) => (
+                  <div key={v.id} className="flex items-center justify-between p-3 rounded-lg bg-warning/10">
+                    <div>
+                      <p className="font-medium">{v.name}</p>
+                      <p className="text-sm text-muted-foreground">Due: {new Date(v.next_maintenance_date).toLocaleDateString()}</p>
+                    </div>
+                    <StatusBadge status={v.status} />
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Recent Shipments */}
         {(isAdmin || isDispatcher) && (
           <Card>
             <CardHeader>

@@ -1,194 +1,152 @@
 
 
-# CRM Integration Enhancement Plan
+# ERP Integration Enhancement Plan
 
 ## Overview
 
-Add CRM integration capabilities to RouteFlow using a webhook-based approach with Zapier compatibility. Since direct Salesforce/HubSpot/Zoho SDK integrations require external OAuth infrastructure not available in this environment, we'll build a flexible, API-driven CRM connector system that works with any CRM via webhooks and manual configuration -- the standard pattern for serverless B2B SaaS in 2026.
-
----
+Add ERP integration capabilities to RouteFlow following the same proven webhook-based architecture used for the CRM module. Users connect SAP, Oracle, Microsoft Dynamics, NetSuite, or any ERP via webhooks (Zapier/Make compatible). This avoids building custom OAuth flows for each ERP while providing broad compatibility.
 
 ## Architecture
 
 ```text
-+------------------+       +-----------------+       +------------------+
-|  Salesforce /    | ----> | Zapier / Make   | ----> | RouteFlow Edge   |
-|  HubSpot / Zoho  |       | (Webhook relay) |       | Function (inbound)|
-+------------------+       +-----------------+       +------------------+
++------------------+       +-----------------+       +-------------------+
+|  SAP / Oracle /  | ----> | Zapier / Make   | ----> | RouteFlow Edge    |
+|  Dynamics /      |       | (Webhook relay) |       | Function (inbound)|
+|  NetSuite        |       +-----------------+       +-------------------+
++------------------+                                        |
+                                                     erp_inventory,
+                                                     erp_orders tables
                                                             |
-                                                     crm_contacts,
-                                                     crm_orders tables
-                                                            |
-                                                     +------------------+
-                                                     | Dashboard widget |
-                                                     | + Auto-routing   |
-                                                     +------------------+
+                                                     +-------------------+
+                                                     | Dashboard widget  |
+                                                     | + Auto-routing    |
+                                                     +-------------------+
 ```
-
-Users connect their CRM by pasting a Zapier webhook URL (outbound) and receiving data via an inbound webhook edge function. This gives compatibility with Salesforce, HubSpot, Zoho, and 5000+ other apps without building custom OAuth flows for each.
 
 ---
 
-## Module 1: CRM Integration Core
+## Module 1: ERP Integration Core
 
-### Database (new tables)
+### Database (4 new tables)
 
-**`crm_connections`** -- Stores per-user CRM configuration
-- id, user_id, provider (salesforce/hubspot/zoho/other), display_name, webhook_url_outbound, api_key_ref, field_mapping (JSONB), is_active, last_sync_at, created_at
-- RLS: users manage own connections; admins view all
+**`erp_connections`** -- Per-user ERP provider configuration
+- id (uuid, PK), user_id (uuid), provider (text: sap/oracle/dynamics/netsuite/other), display_name, webhook_url_outbound, api_key_ref (auto-generated hex), field_mapping (JSONB), automation_rules (JSONB), is_active (boolean), is_test_mode (boolean), last_sync_at, created_at
+- RLS: Users manage own; admins view all
 
-**`crm_contacts`** -- Synced customer/contact data from CRM
-- id, user_id, crm_connection_id, external_id, name, email, phone, company, address, priority_level (normal/vip/enterprise), metadata (JSONB), synced_at, created_at
-- RLS: users see own contacts; admins see all
+**`erp_inventory`** -- Synced inventory/stock data from ERP
+- id (uuid, PK), user_id, erp_connection_id, external_id, sku, product_name, quantity_on_hand (numeric), reorder_level (numeric), warehouse_location, unit_cost (numeric), metadata (JSONB), is_test (boolean), synced_at, created_at
+- RLS: Users see own; admins see all
 
-**`crm_orders`** -- Synced orders/deals from CRM
-- id, user_id, crm_connection_id, external_id, contact_id (FK to crm_contacts), order_number, status (pending/processing/shipped/delivered), items (JSONB), total_value, shipping_address, priority, notes, auto_create_shipment (boolean), synced_at, created_at
-- RLS: users see own orders; admins see all
+**`erp_orders`** -- Synced purchase/sales orders from ERP
+- id (uuid, PK), user_id, erp_connection_id, external_id, order_number, order_type (text: purchase/sales/transfer), status (text: pending/processing/shipped/delivered/invoiced), line_items (JSONB), total_value (numeric), shipping_address, priority, invoice_number, notes, auto_create_shipment (boolean), is_test (boolean), synced_at, created_at
+- RLS: Users see own; admins see all
 
-**`crm_sync_logs`** -- Audit trail for all CRM data exchanges
-- id, user_id, crm_connection_id, direction (inbound/outbound), event_type, payload (JSONB), status (success/error), error_message, created_at
-- RLS: users see own logs; admins see all
+**`erp_sync_logs`** -- Audit trail for all ERP data exchanges
+- id (uuid, PK), user_id, erp_connection_id, direction (inbound/outbound), event_type, payload (JSONB), status (success/error), error_message, created_at
+- RLS: Users see own logs; admins see all
 
-### Edge Function: `crm-webhook-inbound`
+### Edge Functions
 
-- Receives POST requests from Zapier/Make/direct CRM webhooks
-- Validates API key from query param or header against `crm_connections`
-- Accepts payload with `event_type` (contact_created, order_created, order_updated)
-- Maps fields using the `field_mapping` config from `crm_connections`
-- Upserts into `crm_contacts` or `crm_orders`
-- Logs every sync to `crm_sync_logs`
-- If `auto_create_shipment` is enabled on an order, auto-creates a shipment in the `shipments` table
+**`erp-webhook-inbound`** -- Receives POST from Zapier/Make/direct ERP webhooks
+- Validates API key from query param or header against `erp_connections`
+- Handles event types: `inventory_updated`, `order_created`, `order_updated`, `invoice_created`
+- Maps fields via `field_mapping` config
+- Upserts into `erp_inventory` or `erp_orders`
+- Applies automation rules (e.g., auto-priority for low-stock items)
+- Auto-creates shipment if `auto_create_shipment` is enabled
+- Logs to `erp_sync_logs`
 
-### Edge Function: `crm-webhook-outbound`
+**`erp-webhook-outbound`** -- Pushes delivery/shipment updates to ERP
+- Sends delivery confirmations to configured outbound webhook URL
+- Payload: shipment ref, status, timestamps, driver info
+- 3-attempt retry with exponential backoff
+- Logs to `erp_sync_logs`
 
-- Called internally when delivery status changes (via the existing audit trigger pattern)
-- Sends delivery status updates to the user's configured outbound webhook URL
-- Payload includes: shipment reference, status, timestamps, driver info
-- Logs to `crm_sync_logs`
+### Frontend
 
-### Frontend: CRM Settings Page
-
-New route `/crm` (admin/dispatcher only) with:
-- **Connection Setup Card**: Select CRM provider, enter outbound webhook URL, generate inbound webhook URL (with API key), configure field mapping
-- **Synced Data Card**: Table showing recent `crm_contacts` and `crm_orders`
-- **Sync Logs Card**: Recent sync activity with success/error status
+**New route: `/erp`** (admin/dispatcher only)
+- `src/pages/ERP.tsx` -- Main ERP management page with:
+  - Connection cards showing active ERP connections
+  - Synced inventory table (SKU, product, qty, warehouse)
+  - Synced orders table (order number, type, status, value)
+  - Sync logs viewer
 
 ---
 
 ## Module 2: Automated Workflows
 
-### Auto-Route on New CRM Orders
+### Auto-Route on ERP Orders
+- When inbound webhook receives an order with `auto_create_shipment: true`, auto-create shipment
+- Optionally trigger route optimization for just-in-time routing
 
-- When `crm-webhook-inbound` receives an order with `auto_create_shipment: true`, it creates a shipment and optionally triggers the `optimize-route` edge function
-- Configurable in `crm_connections.field_mapping` with an `auto_optimize` flag
-
-### Delivery Status Push to CRM
-
-- `crm-webhook-outbound` edge function fires when deliveries table is updated
-- Sends structured payload to the outbound webhook URL
-- Handles retries (up to 3 attempts with exponential backoff)
-
-### Custom Rules Engine
-
-- Add `automation_rules` JSONB column to `crm_connections`
-- Simple if-then rules stored as JSON: `[{ condition: { field: "priority_level", op: "eq", value: "vip" }, action: { type: "set_priority", value: "urgent" } }]`
+### Priority Routing for Low Stock
+- Automation rule: if inventory `quantity_on_hand` drops below `reorder_level`, flag related orders as urgent priority
 - Applied during inbound webhook processing
 
-### Dashboard Widget
-
-- New "CRM Orders" card on Dashboard showing pending CRM orders count and recent orders
-- Quick action button to convert CRM order to shipment
-
----
-
-## Module 3: Security for CRM Data
-
-### Authentication
-
-- Each CRM connection gets a unique API key (generated server-side) for inbound webhooks
-- API key validated in edge function before processing any data
-- Rate limiting: max 100 requests per minute per connection
-
-### Encryption & Compliance
-
-- Sensitive CRM data (emails, phones, addresses) stored in standard database columns with RLS
-- Sync logs retain payloads for 90 days (configurable)
-- `crm_sync_logs` integrated with existing `audit_logs` system
-
-### Audit Trail
-
-- Every CRM interaction logged in `crm_sync_logs` with direction, event type, status
-- Viewable in the CRM settings page and admin audit log
+### Delivery Confirmation Push
+- Outbound webhook fires on delivery status changes
+- Sends structured confirmation payload to ERP system
 
 ---
 
-## Module 4: Analytics with CRM Insights
+## Module 3: Security
 
-### Combined Reports
-
-- Enhance Analytics page with a "CRM Insights" section
-- Show metrics: orders synced, auto-shipments created, delivery success rate per CRM customer
-- Cost per customer breakdown using CRM contact data joined with route costs
-
-### AI Predictions
-
-- Enhance existing `analytics-insights` edge function to incorporate CRM order volume trends
-- Generate predictions like "Order volume from HubSpot contacts trending up 15% -- consider adding fleet capacity"
+- Each ERP connection gets a unique auto-generated API key for inbound webhooks
+- API key validated before processing any data
+- All interactions logged in `erp_sync_logs`
+- Test mode tags data as `is_test: true` and excludes from production workflows
+- RLS on all tables ensures data isolation per user
 
 ---
 
-## Module 5: CRM Onboarding
+## Module 4: Dashboard Widget
 
-### Setup Wizard Component
+- New `ERPInventoryWidget` component on Dashboard
+- Shows low-stock alerts (items below reorder level)
+- Pending ERP orders count
+- Quick action to convert ERP order to shipment
 
-- `src/components/crm/CRMSetupWizard.tsx` -- 4-step modal
-  1. Select CRM provider (Salesforce, HubSpot, Zoho, Other)
-  2. Configure outbound webhook (paste Zapier webhook URL)
-  3. Copy inbound webhook URL (auto-generated with API key)
-  4. Test connection (send test payload, verify receipt)
+---
 
-### Testing Mode
+## Module 5: ERP Onboarding
 
-- Toggle "Test Mode" on CRM connection
-- In test mode, inbound webhooks are processed but data is tagged `is_test: true`
-- Test data excluded from production analytics and shipment creation
+**`ERPSetupWizard`** -- 4-step modal (mirrors CRM wizard pattern)
+1. Select ERP provider (SAP, Oracle, Dynamics, NetSuite, Other)
+2. Configure outbound webhook URL
+3. Copy auto-generated inbound webhook URL with API key
+4. Test connection with sample inventory payload
 
 ---
 
 ## Technical Details
 
 ### New Database Tables
-1. `crm_connections` -- CRM provider configs with field mapping
-2. `crm_contacts` -- Synced customer data
-3. `crm_orders` -- Synced order data
-4. `crm_sync_logs` -- Sync audit trail
+1. `erp_connections` -- ERP provider configs
+2. `erp_inventory` -- Synced stock/inventory data
+3. `erp_orders` -- Synced purchase/sales orders
+4. `erp_sync_logs` -- Sync audit trail
 
 ### New Edge Functions
-1. `crm-webhook-inbound` -- Receives data from external CRM/Zapier
-2. `crm-webhook-outbound` -- Pushes delivery updates to CRM
+1. `erp-webhook-inbound` -- Receives data from external ERP
+2. `erp-webhook-outbound` -- Pushes delivery updates to ERP
 
 ### New Frontend Components
-- `src/pages/CRM.tsx` -- CRM management page
-- `src/components/crm/CRMSetupWizard.tsx` -- Guided connection wizard
-- `src/components/crm/CRMConnectionCard.tsx` -- Connection config UI
-- `src/components/crm/CRMOrdersWidget.tsx` -- Dashboard widget for CRM orders
-- `src/components/crm/CRMSyncLogs.tsx` -- Sync activity viewer
+- `src/pages/ERP.tsx` -- ERP management page
+- `src/components/erp/ERPSetupWizard.tsx` -- Guided connection wizard
+- `src/components/erp/ERPConnectionCard.tsx` -- Connection config UI
+- `src/components/erp/ERPInventoryWidget.tsx` -- Dashboard widget
+- `src/components/erp/ERPSyncLogs.tsx` -- Sync activity viewer
 
 ### Modified Files
-- `src/App.tsx` -- Add `/crm` route
-- `src/components/layout/AppSidebar.tsx` -- Add CRM nav item
-- `src/pages/Dashboard.tsx` -- Add CRM orders widget
-- `src/pages/Analytics.tsx` -- Add CRM insights section
+- `src/App.tsx` -- Add `/erp` route
+- `src/components/layout/AppSidebar.tsx` -- Add ERP nav item
+- `src/pages/Dashboard.tsx` -- Add ERP inventory widget
 - `supabase/config.toml` -- Register new edge functions
 
-### New Route
-- `/crm` -- Protected route for admin/dispatcher roles
-
 ### Implementation Order
-1. Database migration (all 4 tables)
+1. Database migration (4 tables with RLS)
 2. Edge functions (inbound + outbound webhooks)
-3. CRM settings page with setup wizard
-4. Dashboard widget for CRM orders
-5. Automated workflow triggers
-6. Analytics CRM insights integration
+3. ERP page with setup wizard and connection management
+4. Dashboard inventory widget
+5. Sidebar navigation update and route registration
 

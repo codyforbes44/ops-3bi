@@ -18,6 +18,7 @@ import Analytics from "./pages/Analytics";
 import Settings from "./pages/Settings";
 import CRM from "./pages/CRM";
 import ERP from "./pages/ERP";
+import Demo from "./pages/Demo";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -33,6 +34,7 @@ const App = () => (
             <Routes>
               <Route path="/" element={<Index />} />
               <Route path="/auth" element={<Auth />} />
+              <Route path="/demo" element={<Demo />} />
               <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
               <Route path="/fleet" element={<ProtectedRoute allowedRoles={["admin", "dispatcher"]}><Fleet /></ProtectedRoute>} />
               <Route path="/drivers" element={<ProtectedRoute allowedRoles={["admin", "dispatcher"]}><Drivers /></ProtectedRoute>} />

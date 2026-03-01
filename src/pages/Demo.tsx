@@ -1,5 +1,6 @@
+import { useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
+import { motion, useScroll, useTransform } from "framer-motion";
 import DemoRouteMap from "@/components/demo/DemoRouteMap";
 import DemoTrackingMap from "@/components/demo/DemoTrackingMap";
 import { Button } from "@/components/ui/button";
@@ -149,9 +150,16 @@ const aiInsights = [
 
 const Demo = () => {
   const navigate = useNavigate();
+  const heroRef = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({ target: heroRef, offset: ["start start", "end start"] });
+  const heroY = useTransform(scrollYProgress, [0, 1], [0, 80]);
+  const heroOpacity = useTransform(scrollYProgress, [0, 0.7], [1, 0]);
+  const bgScale = useTransform(scrollYProgress, [0, 1], [1, 1.08]);
+  const bgY1 = useTransform(scrollYProgress, [0, 1], [0, 40]);
+  const bgY2 = useTransform(scrollYProgress, [0, 1], [0, 60]);
 
   return (
-    <div className="min-h-screen bg-background relative">
+    <div className="min-h-screen bg-background relative overflow-x-hidden">
       {/* Demo Badge */}
       <motion.div
         className="fixed top-3 right-3 sm:top-4 sm:right-4 z-50"
@@ -188,17 +196,28 @@ const Demo = () => {
       </motion.header>
 
       <main className="container px-4 sm:px-6 py-6 sm:py-8 space-y-6 sm:space-y-8 pb-24">
-        {/* Title */}
-        <motion.div
-          className="space-y-1"
-          initial="hidden"
-          animate="visible"
-          variants={fadeUp}
-          transition={{ duration: 0.5, delay: 0.1 }}
-        >
-          <h1 className="font-display text-2xl sm:text-3xl font-bold">Interactive Demo</h1>
-          <p className="text-sm text-muted-foreground">Explore RouteFlow with realistic sample data — no account needed.</p>
-        </motion.div>
+        {/* Parallax Hero Section */}
+        <div ref={heroRef} className="relative">
+          <motion.div
+            className="absolute -top-10 -left-20 w-72 h-72 rounded-full bg-primary/5 blur-3xl pointer-events-none"
+            style={{ scale: bgScale, y: bgY1 }}
+          />
+          <motion.div
+            className="absolute -top-6 -right-16 w-56 h-56 rounded-full bg-accent/10 blur-3xl pointer-events-none"
+            style={{ scale: bgScale, y: bgY2 }}
+          />
+          <motion.div
+            className="space-y-1 relative"
+            style={{ y: heroY, opacity: heroOpacity }}
+            initial="hidden"
+            animate="visible"
+            variants={fadeUp}
+            transition={{ duration: 0.5, delay: 0.1 }}
+          >
+            <h1 className="font-display text-2xl sm:text-3xl font-bold">Interactive Demo</h1>
+            <p className="text-sm text-muted-foreground">Explore RouteFlow with realistic sample data — no account needed.</p>
+          </motion.div>
+        </div>
 
         {/* KPI Cards */}
         <motion.div

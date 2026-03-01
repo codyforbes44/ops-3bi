@@ -488,6 +488,222 @@ export type Database = {
         }
         Relationships: []
       }
+      erp_connections: {
+        Row: {
+          api_key_ref: string
+          automation_rules: Json
+          created_at: string
+          display_name: string
+          field_mapping: Json
+          id: string
+          is_active: boolean
+          is_test_mode: boolean
+          last_sync_at: string | null
+          provider: string
+          user_id: string
+          webhook_url_outbound: string | null
+        }
+        Insert: {
+          api_key_ref?: string
+          automation_rules?: Json
+          created_at?: string
+          display_name?: string
+          field_mapping?: Json
+          id?: string
+          is_active?: boolean
+          is_test_mode?: boolean
+          last_sync_at?: string | null
+          provider?: string
+          user_id: string
+          webhook_url_outbound?: string | null
+        }
+        Update: {
+          api_key_ref?: string
+          automation_rules?: Json
+          created_at?: string
+          display_name?: string
+          field_mapping?: Json
+          id?: string
+          is_active?: boolean
+          is_test_mode?: boolean
+          last_sync_at?: string | null
+          provider?: string
+          user_id?: string
+          webhook_url_outbound?: string | null
+        }
+        Relationships: []
+      }
+      erp_inventory: {
+        Row: {
+          created_at: string
+          erp_connection_id: string
+          external_id: string | null
+          id: string
+          is_test: boolean
+          metadata: Json
+          product_name: string
+          quantity_on_hand: number
+          reorder_level: number
+          sku: string
+          synced_at: string
+          unit_cost: number
+          user_id: string
+          warehouse_location: string | null
+        }
+        Insert: {
+          created_at?: string
+          erp_connection_id: string
+          external_id?: string | null
+          id?: string
+          is_test?: boolean
+          metadata?: Json
+          product_name?: string
+          quantity_on_hand?: number
+          reorder_level?: number
+          sku?: string
+          synced_at?: string
+          unit_cost?: number
+          user_id: string
+          warehouse_location?: string | null
+        }
+        Update: {
+          created_at?: string
+          erp_connection_id?: string
+          external_id?: string | null
+          id?: string
+          is_test?: boolean
+          metadata?: Json
+          product_name?: string
+          quantity_on_hand?: number
+          reorder_level?: number
+          sku?: string
+          synced_at?: string
+          unit_cost?: number
+          user_id?: string
+          warehouse_location?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "erp_inventory_erp_connection_id_fkey"
+            columns: ["erp_connection_id"]
+            isOneToOne: false
+            referencedRelation: "erp_connections"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      erp_orders: {
+        Row: {
+          auto_create_shipment: boolean
+          created_at: string
+          erp_connection_id: string
+          external_id: string | null
+          id: string
+          invoice_number: string | null
+          is_test: boolean
+          line_items: Json
+          notes: string | null
+          order_number: string | null
+          order_type: string
+          priority: string
+          shipping_address: string | null
+          status: string
+          synced_at: string
+          total_value: number | null
+          user_id: string
+        }
+        Insert: {
+          auto_create_shipment?: boolean
+          created_at?: string
+          erp_connection_id: string
+          external_id?: string | null
+          id?: string
+          invoice_number?: string | null
+          is_test?: boolean
+          line_items?: Json
+          notes?: string | null
+          order_number?: string | null
+          order_type?: string
+          priority?: string
+          shipping_address?: string | null
+          status?: string
+          synced_at?: string
+          total_value?: number | null
+          user_id: string
+        }
+        Update: {
+          auto_create_shipment?: boolean
+          created_at?: string
+          erp_connection_id?: string
+          external_id?: string | null
+          id?: string
+          invoice_number?: string | null
+          is_test?: boolean
+          line_items?: Json
+          notes?: string | null
+          order_number?: string | null
+          order_type?: string
+          priority?: string
+          shipping_address?: string | null
+          status?: string
+          synced_at?: string
+          total_value?: number | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "erp_orders_erp_connection_id_fkey"
+            columns: ["erp_connection_id"]
+            isOneToOne: false
+            referencedRelation: "erp_connections"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      erp_sync_logs: {
+        Row: {
+          created_at: string
+          direction: string
+          erp_connection_id: string
+          error_message: string | null
+          event_type: string
+          id: string
+          payload: Json
+          status: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          direction?: string
+          erp_connection_id: string
+          error_message?: string | null
+          event_type?: string
+          id?: string
+          payload?: Json
+          status?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          direction?: string
+          erp_connection_id?: string
+          error_message?: string | null
+          event_type?: string
+          id?: string
+          payload?: Json
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "erp_sync_logs_erp_connection_id_fkey"
+            columns: ["erp_connection_id"]
+            isOneToOne: false
+            referencedRelation: "erp_connections"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null

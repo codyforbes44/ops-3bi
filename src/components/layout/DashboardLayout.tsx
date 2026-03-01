@@ -1,7 +1,11 @@
 import { SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar";
 import AppSidebar from "./AppSidebar";
+import SupportChat from "@/components/chat/SupportChat";
+import { useEngagementTracking } from "@/hooks/useEngagementTracking";
 
 const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
+  useEngagementTracking();
+
   return (
     <SidebarProvider>
       <div className="flex min-h-screen w-full">
@@ -13,6 +17,7 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
           <main className="flex-1 p-6">{children}</main>
         </SidebarInset>
       </div>
+      <SupportChat />
     </SidebarProvider>
   );
 };

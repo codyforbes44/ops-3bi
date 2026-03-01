@@ -10,6 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { toast } from "sonner";
 import { Settings as SettingsIcon, Key, ScrollText } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
+import ReferralCard from "@/components/growth/ReferralCard";
 
 const Settings = () => {
   const { user, profile } = useAuth();
@@ -154,6 +155,9 @@ const Settings = () => {
             </div>
           </CardContent>
         </Card>
+
+        {/* Referral Program */}
+        <ReferralCard />
 
         {/* Audit Logs */}
         {auditLogs.length > 0 && (

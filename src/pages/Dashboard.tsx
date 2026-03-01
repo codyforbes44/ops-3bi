@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Truck, Package, Map, DollarSign, Clock, Leaf, TrendingUp, Wrench, Users, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import CRMOrdersWidget from "@/components/crm/CRMOrdersWidget";
+import ERPInventoryWidget from "@/components/erp/ERPInventoryWidget";
 
 const Dashboard = () => {
   const { user, roles, profile } = useAuth();
@@ -211,6 +212,9 @@ const Dashboard = () => {
 
         {/* CRM Orders Widget */}
         {(isAdmin || isDispatcher) && <CRMOrdersWidget />}
+
+        {/* ERP Inventory Widget */}
+        {(isAdmin || isDispatcher) && <ERPInventoryWidget />}
 
         {/* Recent Shipments */}
         {(isAdmin || isDispatcher) && (

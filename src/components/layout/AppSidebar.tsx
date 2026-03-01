@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/sidebar";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
-  LayoutDashboard, Truck, Users, Package, Map, BarChart3, Settings, LogOut, Route, Link2,
+  LayoutDashboard, Truck, Users, Package, Map, BarChart3, Settings, LogOut, Route, Link2, Boxes,
 } from "lucide-react";
 
 const AppSidebar = () => {
@@ -34,6 +34,7 @@ const AppSidebar = () => {
     { label: "Drivers", icon: Users, path: "/drivers", show: isAdmin || isDispatcher },
     { label: "Deliveries", icon: Map, path: "/deliveries", show: true },
     { label: "CRM", icon: Link2, path: "/crm", show: isAdmin || isDispatcher },
+    { label: "ERP", icon: Boxes, path: "/erp", show: isAdmin || isDispatcher },
     { label: "Analytics", icon: BarChart3, path: "/analytics", show: isAdmin },
     { label: "Settings", icon: Settings, path: "/settings", show: isAdmin },
   ];

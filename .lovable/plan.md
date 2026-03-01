@@ -1,152 +1,199 @@
 
+# Comprehensive Mobile-First Refactor Plan
 
-# ERP Integration Enhancement Plan
+## Problem Assessment
 
-## Overview
+After reviewing all 13 pages, 20+ components, layout system, and styles, here are the key issues:
 
-Add ERP integration capabilities to RouteFlow following the same proven webhook-based architecture used for the CRM module. Users connect SAP, Oracle, Microsoft Dynamics, NetSuite, or any ERP via webhooks (Zapier/Make compatible). This avoids building custom OAuth flows for each ERP while providing broad compatibility.
+### Critical Issues
+1. **App.css contains legacy Vite boilerplate** (`#root { max-width: 1280px; padding: 2rem }`) that constrains layout and breaks full-width dashboard views
+2. **Tables are not responsive** -- all data pages (Shipments, Fleet, Drivers, Deliveries, Routes, CRM, ERP) use raw `<Table>` that overflows horizontally on mobile with no scroll or card fallback
+3. **Action bars (page headers) stack poorly** -- `flex justify-between` with buttons wraps awkwardly on narrow screens
+4. **Chat bubble overlaps content on mobile** -- fixed position `bottom-6 right-6` with `w-[380px]` exceeds mobile viewport
+5. **Dashboard is extremely long on mobile** -- all widgets stack vertically with no collapsibility or priority ordering
+6. **Landing page lacks mobile polish** -- pricing cards and hero have no mobile-specific spacing or sizing adjustments
+7. **Sidebar has no `collapsible` prop** -- no icon-only collapse mode on tablets
 
-## Architecture
-
-```text
-+------------------+       +-----------------+       +-------------------+
-|  SAP / Oracle /  | ----> | Zapier / Make   | ----> | RouteFlow Edge    |
-|  Dynamics /      |       | (Webhook relay) |       | Function (inbound)|
-|  NetSuite        |       +-----------------+       +-------------------+
-+------------------+                                        |
-                                                     erp_inventory,
-                                                     erp_orders tables
-                                                            |
-                                                     +-------------------+
-                                                     | Dashboard widget  |
-                                                     | + Auto-routing    |
-                                                     +-------------------+
-```
+### Secondary Issues
+8. Forms in dialogs don't use `Sheet` (bottom sheet) on mobile for better UX
+9. No touch-friendly tap targets (minimum 44px) on table action buttons
+10. KPI cards could use a horizontal scroll pattern on mobile instead of wrapping
+11. Analytics charts have no mobile height adjustments
+12. No pull-to-refresh or empty state illustrations optimized for mobile
 
 ---
 
-## Module 1: ERP Integration Core
+## Implementation Plan
 
-### Database (4 new tables)
+### Phase 1: Fix Layout Foundation
 
-**`erp_connections`** -- Per-user ERP provider configuration
-- id (uuid, PK), user_id (uuid), provider (text: sap/oracle/dynamics/netsuite/other), display_name, webhook_url_outbound, api_key_ref (auto-generated hex), field_mapping (JSONB), automation_rules (JSONB), is_active (boolean), is_test_mode (boolean), last_sync_at, created_at
-- RLS: Users manage own; admins view all
+**1.1 Remove App.css boilerplate**
+- Delete all contents of `src/App.css` (legacy Vite starter styles)
+- The `#root { max-width: 1280px; padding: 2rem }` is actively breaking the dashboard layout by constraining width and adding unwanted padding
 
-**`erp_inventory`** -- Synced inventory/stock data from ERP
-- id (uuid, PK), user_id, erp_connection_id, external_id, sku, product_name, quantity_on_hand (numeric), reorder_level (numeric), warehouse_location, unit_cost (numeric), metadata (JSONB), is_test (boolean), synced_at, created_at
-- RLS: Users see own; admins see all
+**1.2 Enhance DashboardLayout for mobile**
+- Add a mobile page header with the page title visible alongside the sidebar trigger
+- Ensure `SidebarInset` main content has proper mobile padding (`p-4` on mobile, `p-6` on desktop)
+- Make the sidebar use `collapsible="icon"` so it collapses to a narrow icon strip on tablets
 
-**`erp_orders`** -- Synced purchase/sales orders from ERP
-- id (uuid, PK), user_id, erp_connection_id, external_id, order_number, order_type (text: purchase/sales/transfer), status (text: pending/processing/shipped/delivered/invoiced), line_items (JSONB), total_value (numeric), shipping_address, priority, invoice_number, notes, auto_create_shipment (boolean), is_test (boolean), synced_at, created_at
-- RLS: Users see own; admins see all
-
-**`erp_sync_logs`** -- Audit trail for all ERP data exchanges
-- id (uuid, PK), user_id, erp_connection_id, direction (inbound/outbound), event_type, payload (JSONB), status (success/error), error_message, created_at
-- RLS: Users see own logs; admins see all
-
-### Edge Functions
-
-**`erp-webhook-inbound`** -- Receives POST from Zapier/Make/direct ERP webhooks
-- Validates API key from query param or header against `erp_connections`
-- Handles event types: `inventory_updated`, `order_created`, `order_updated`, `invoice_created`
-- Maps fields via `field_mapping` config
-- Upserts into `erp_inventory` or `erp_orders`
-- Applies automation rules (e.g., auto-priority for low-stock items)
-- Auto-creates shipment if `auto_create_shipment` is enabled
-- Logs to `erp_sync_logs`
-
-**`erp-webhook-outbound`** -- Pushes delivery/shipment updates to ERP
-- Sends delivery confirmations to configured outbound webhook URL
-- Payload: shipment ref, status, timestamps, driver info
-- 3-attempt retry with exponential backoff
-- Logs to `erp_sync_logs`
-
-### Frontend
-
-**New route: `/erp`** (admin/dispatcher only)
-- `src/pages/ERP.tsx` -- Main ERP management page with:
-  - Connection cards showing active ERP connections
-  - Synced inventory table (SKU, product, qty, warehouse)
-  - Synced orders table (order number, type, status, value)
-  - Sync logs viewer
+**1.3 Improve AppSidebar**
+- Add `collapsible="icon"` to the `<Sidebar>` component
+- Hide text labels when collapsed (icon-only mode)
+- Ensure the footer (user info, theme toggle) adapts to collapsed state
 
 ---
 
-## Module 2: Automated Workflows
+### Phase 2: Responsive Data Tables
 
-### Auto-Route on ERP Orders
-- When inbound webhook receives an order with `auto_create_shipment: true`, auto-create shipment
-- Optionally trigger route optimization for just-in-time routing
+**2.1 Create a reusable responsive table wrapper**
+- New component: `src/components/ui/responsive-table.tsx`
+- On desktop (>=768px): renders standard `<Table>` with horizontal scroll container
+- On mobile (<768px): renders data as stacked cards with label-value pairs
+- Uses `useIsMobile()` hook already in the codebase
 
-### Priority Routing for Low Stock
-- Automation rule: if inventory `quantity_on_hand` drops below `reorder_level`, flag related orders as urgent priority
-- Applied during inbound webhook processing
-
-### Delivery Confirmation Push
-- Outbound webhook fires on delivery status changes
-- Sends structured confirmation payload to ERP system
-
----
-
-## Module 3: Security
-
-- Each ERP connection gets a unique auto-generated API key for inbound webhooks
-- API key validated before processing any data
-- All interactions logged in `erp_sync_logs`
-- Test mode tags data as `is_test: true` and excludes from production workflows
-- RLS on all tables ensures data isolation per user
+**2.2 Refactor all data pages to use responsive tables**
+- **Shipments**: Card view showing reference, status badge, origin/destination, priority
+- **Fleet**: Card view with vehicle name, type, status, capacity
+- **Drivers**: Card view with name, status, contact info
+- **Deliveries**: Card view with ID, status, timestamps
+- **Routes**: Card view with name, distance, cost, status
+- **CRM Contacts/Orders**: Card views for synced data
+- **ERP Inventory/Orders**: Card views for synced data
 
 ---
 
-## Module 4: Dashboard Widget
+### Phase 3: Mobile-Optimized Page Headers
 
-- New `ERPInventoryWidget` component on Dashboard
-- Shows low-stock alerts (items below reorder level)
-- Pending ERP orders count
-- Quick action to convert ERP order to shipment
+**3.1 Standardize page header pattern**
+- Create `src/components/layout/PageHeader.tsx` component
+- Props: `title`, `subtitle`, `actions` (ReactNode)
+- On mobile: title and subtitle stack, action buttons wrap to a second row or use a dropdown menu
+- On desktop: standard side-by-side layout
+
+**3.2 Apply to all pages**
+- Shipments, Fleet, Drivers, Routes, CRM, ERP, Analytics, Settings, Dashboard
 
 ---
 
-## Module 5: ERP Onboarding
+### Phase 4: Mobile Chat Experience
 
-**`ERPSetupWizard`** -- 4-step modal (mirrors CRM wizard pattern)
-1. Select ERP provider (SAP, Oracle, Dynamics, NetSuite, Other)
-2. Configure outbound webhook URL
-3. Copy auto-generated inbound webhook URL with API key
-4. Test connection with sample inventory payload
+**4.1 Refactor SupportChat for mobile**
+- On mobile: chat opens as a full-screen overlay (not a fixed 380px panel)
+- Use `Sheet` component with `side="bottom"` on mobile, keep current panel on desktop
+- Increase chat bubble tap target to 56px minimum
+- Add safe-area-inset padding for notched phones
+
+---
+
+### Phase 5: Dashboard Mobile Optimization
+
+**5.1 KPI cards horizontal scroll**
+- On mobile, wrap KPI grid in a horizontal scroll container instead of stacking 4 cards vertically
+- Use `overflow-x-auto` with `flex-nowrap` and `snap-x` for smooth swiping
+
+**5.2 Collapsible dashboard sections**
+- Wrap maintenance alerts, user health, CRM/ERP widgets in `Collapsible` components on mobile
+- Default collapsed on mobile to reduce scroll depth
+- Show summary counts in the trigger
+
+**5.3 Recent shipments table**
+- Use the responsive table component from Phase 2
+
+---
+
+### Phase 6: Landing Page & Auth Mobile Polish
+
+**6.1 Landing page**
+- Hero: reduce font size on mobile (`text-3xl` instead of `text-4xl md:text-6xl`)
+- CTA buttons: stack vertically on mobile with full width
+- Pricing cards: add horizontal scroll or ensure proper stacking
+- Features grid: single column on mobile with proper spacing
+- Footer: stack items vertically on mobile
+
+**6.2 Auth page**
+- Already has decent mobile layout (hides left panel on mobile)
+- Add proper spacing and ensure form fields have adequate touch targets
+- Increase input heights slightly on mobile for better touch interaction
+
+---
+
+### Phase 7: Analytics Page Mobile Optimization
+
+**7.1 Chart responsiveness**
+- Reduce chart heights on mobile (200px instead of 250px)
+- Make action buttons (CSV, PDF, AI Insights) collapse into a dropdown on mobile
+- Stack KPI cards with horizontal scroll like dashboard
+
+**7.2 Social share section**
+- Make share buttons larger on mobile with proper tap targets
+
+---
+
+### Phase 8: Dialog/Sheet Adaptive Pattern
+
+**8.1 Create adaptive dialog component**
+- New component: `src/components/ui/adaptive-dialog.tsx`
+- On desktop: renders as `Dialog` (centered modal)
+- On mobile: renders as `Sheet` with `side="bottom"` (bottom sheet pattern)
+- Natural, thumb-friendly mobile interaction
+
+**8.2 Apply to all form dialogs**
+- Shipments "New Shipment" form
+- Fleet "Add Vehicle" form
+- Drivers "Add Driver" form
+- CRM/ERP Setup Wizards
+- Onboarding Wizard
+
+---
+
+### Phase 9: Touch & Interaction Improvements
+
+**9.1 Global touch improvements in index.css**
+- Add `-webkit-tap-highlight-color: transparent` for cleaner taps
+- Ensure all interactive elements have min 44px tap targets via utility classes
+- Add `touch-manipulation` to buttons for faster tap response
+- Smooth scrolling on iOS with `-webkit-overflow-scrolling: touch`
+
+**9.2 Button sizing on mobile**
+- Action buttons in tables/cards: minimum `h-10` on mobile
+- Icon-only buttons: minimum `h-10 w-10`
 
 ---
 
 ## Technical Details
 
-### New Database Tables
-1. `erp_connections` -- ERP provider configs
-2. `erp_inventory` -- Synced stock/inventory data
-3. `erp_orders` -- Synced purchase/sales orders
-4. `erp_sync_logs` -- Sync audit trail
-
-### New Edge Functions
-1. `erp-webhook-inbound` -- Receives data from external ERP
-2. `erp-webhook-outbound` -- Pushes delivery updates to ERP
-
-### New Frontend Components
-- `src/pages/ERP.tsx` -- ERP management page
-- `src/components/erp/ERPSetupWizard.tsx` -- Guided connection wizard
-- `src/components/erp/ERPConnectionCard.tsx` -- Connection config UI
-- `src/components/erp/ERPInventoryWidget.tsx` -- Dashboard widget
-- `src/components/erp/ERPSyncLogs.tsx` -- Sync activity viewer
+### New Components
+- `src/components/ui/responsive-table.tsx` -- mobile card / desktop table hybrid
+- `src/components/layout/PageHeader.tsx` -- standardized responsive page header
+- `src/components/ui/adaptive-dialog.tsx` -- dialog on desktop, bottom sheet on mobile
 
 ### Modified Files
-- `src/App.tsx` -- Add `/erp` route
-- `src/components/layout/AppSidebar.tsx` -- Add ERP nav item
-- `src/pages/Dashboard.tsx` -- Add ERP inventory widget
-- `supabase/config.toml` -- Register new edge functions
+- `src/App.css` -- clear legacy Vite boilerplate
+- `src/index.css` -- add touch optimization utilities
+- `src/components/layout/DashboardLayout.tsx` -- mobile padding, header improvements
+- `src/components/layout/AppSidebar.tsx` -- icon collapse mode, responsive footer
+- `src/components/chat/SupportChat.tsx` -- full-screen mobile chat
+- `src/pages/Dashboard.tsx` -- horizontal KPI scroll, collapsible sections
+- `src/pages/Shipments.tsx` -- responsive table + adaptive dialog
+- `src/pages/Fleet.tsx` -- responsive table + adaptive dialog
+- `src/pages/Drivers.tsx` -- responsive table + adaptive dialog
+- `src/pages/Deliveries.tsx` -- responsive table
+- `src/pages/Routes.tsx` -- responsive table, mobile header
+- `src/pages/CRM.tsx` -- responsive table, mobile layout
+- `src/pages/ERP.tsx` -- responsive table, mobile layout
+- `src/pages/Analytics.tsx` -- mobile charts, action dropdown
+- `src/pages/Settings.tsx` -- mobile form spacing
+- `src/pages/Index.tsx` -- mobile hero, pricing, footer
+- `src/pages/Auth.tsx` -- touch target improvements
+- `src/pages/NotFound.tsx` -- mobile-friendly 404
 
 ### Implementation Order
-1. Database migration (4 tables with RLS)
-2. Edge functions (inbound + outbound webhooks)
-3. ERP page with setup wizard and connection management
-4. Dashboard inventory widget
-5. Sidebar navigation update and route registration
-
+1. Phase 1 (Layout foundation) -- fixes the root cause of layout issues
+2. Phase 2 (Responsive tables) -- biggest UX impact across most pages
+3. Phase 3 (Page headers) -- consistent pattern for all pages
+4. Phase 4 (Mobile chat) -- critical for retention feature
+5. Phase 5 (Dashboard) -- primary landing page after login
+6. Phase 6 (Landing/Auth) -- first impression for new users
+7. Phase 7 (Analytics) -- data visualization mobile UX
+8. Phase 8 (Adaptive dialogs) -- polish for all form interactions
+9. Phase 9 (Touch improvements) -- final polish layer

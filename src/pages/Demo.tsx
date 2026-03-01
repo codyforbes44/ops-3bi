@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import DemoRouteMap from "@/components/demo/DemoRouteMap";
+import DemoTrackingMap from "@/components/demo/DemoTrackingMap";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -442,7 +443,7 @@ const Demo = () => {
                   <CardTitle className="text-base font-semibold">Shipment SHP-2026-0847</CardTitle>
                   <CardDescription className="text-xs">Chicago → Milwaukee · 420 kg · High Priority</CardDescription>
                 </CardHeader>
-                <CardContent className="p-4 sm:p-6 pt-2">
+                <CardContent className="p-4 sm:p-6 pt-2 space-y-4">
                   <div className="space-y-0">
                     {trackingSteps.map((step, i) => (
                       <motion.div
@@ -468,7 +469,17 @@ const Demo = () => {
                         </div>
                       </motion.div>
                     ))}
-                  </div>
+                    </div>
+
+                  {/* Tracking Map */}
+                  <motion.div
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.5, duration: 0.5 }}
+                  >
+                    <p className="text-xs text-muted-foreground mb-2 font-medium">Live Shipment Tracking</p>
+                    <DemoTrackingMap />
+                  </motion.div>
                 </CardContent>
               </Card>
             </TabsContent>

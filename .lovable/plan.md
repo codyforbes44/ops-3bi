@@ -1,168 +1,154 @@
 
 
-# RouteFlow Platform Refinement Plan
+# RouteFlow Growth & Retention Enhancement Plan
 
 ## Scope Assessment
 
-This is a large multi-module enhancement. Some requests (Redis caching, AR overlays, Hugging Face fine-tuning, IoT sensor APIs) fall outside Lovable's capabilities. This plan focuses on what can be built now, with hooks for external services where needed.
+Several requests require external services or native capabilities beyond the platform. This plan focuses on high-impact, buildable features while noting what needs external integration.
+
+### Out of Scope (Needs External Services)
+- **Retention emails via SendGrid/Mailchimp**: Requires third-party email service integration -- not supported for marketing emails
+- **Hugging Face NLP fine-tuning**: Requires ML infrastructure outside the platform
+- **New Relic / APM monitoring**: External service, cannot be embedded
+- **App Store metadata / ASO**: Requires native app build pipeline
+- **Tableau / Power BI native connectors**: These tools connect via data export; we can provide the data formats they consume (CSV, JSON API)
+- **Push notifications**: Requires native app or service worker + push service
+- **A/B testing framework with statistical significance**: Would need a dedicated service like LaunchDarkly
 
 ---
 
-## Phase 1: Onboarding + Dark Mode (Module 1 + UX)
+## Phase 1: In-App AI Support Chat (Module 1)
 
-### 1A. Guided Tour Wizard
-- Create `src/components/onboarding/OnboardingWizard.tsx` -- a multi-step modal that appears on first login
-- Steps: Welcome, Dashboard Overview, Create Shipment, Optimize Routes, View Analytics
-- Each step shows a highlight/tooltip pointing at the relevant sidebar item or dashboard section
-- Track completion in a new `onboarding_progress` column on `profiles` table (JSONB storing `{completed: boolean, step: number, completed_at: timestamp}`)
-- Database migration: `ALTER TABLE profiles ADD COLUMN onboarding_progress jsonb DEFAULT '{"completed": false, "step": 0}'`
+### Database
+- New `chat_conversations` table: id, user_id, created_at, status (open/closed)
+- New `chat_messages` table: id, conversation_id, role (user/assistant), content, created_at
+- RLS: users can only access their own conversations/messages
+- Enable Realtime on `chat_messages`
 
-### 1B. Dark Mode Toggle
-- Add dark mode toggle in sidebar footer and Settings page
-- Use `next-themes` (already installed) ThemeProvider wrapping the app
-- Persist preference in localStorage
+### Backend
+- New edge function `support-chat` using Lovable AI with streaming
+- System prompt trained on RouteFlow features: route optimization, fleet management, shipment disputes, billing questions
+- Handles common logistics queries automatically (route disputes, delivery status, billing)
 
-### 1C. API Key Self-Service (Settings Page)
-- Add a new "Integrations" card in Settings with fields for Google Maps API Key, Webhook URL
-- Store in a new `user_settings` table (user_id, setting_key, setting_value) with RLS
-- Database migration for `user_settings` table
-
----
-
-## Phase 2: Green Routing + AI Insights (Module 2.1 + 5)
-
-### 2A. Green Routing Toggle
-- Add `green_routing_enabled` boolean to `profiles` or `user_settings`
-- On Routes page, add a toggle switch "Eco-Friendly Routing"
-- When enabled, the route optimization edge function factors in emissions data
-- Add `emissions_kg` column to `routes` table
-- Create edge function `supabase/functions/optimize-route/index.ts` that:
-  - Accepts shipment IDs, vehicle constraints, green_routing flag
-  - Uses Lovable AI (gemini-3-flash-preview) to generate mock-optimized route data with CO2 estimates
-  - Returns waypoints, distance, duration, cost, and emissions
-  - Structured to plug in an external VRP solver later
-
-### 2B. AI-Driven Analytics Insights
-- Create edge function `supabase/functions/analytics-insights/index.ts` using Lovable AI
-- Analyzes shipment/delivery/route data and returns natural language insights like "Top cost-saving opportunities" and "Underutilized vehicles"
-- Add an "AI Insights" card on the Analytics page that calls this function
-- Show insights in a collapsible card with bullet points
-
-### 2C. Export Reports (CSV/PDF)
-- Add "Export CSV" and "Export PDF" buttons to Analytics page
-- CSV: Client-side generation from current chart data using a utility function
-- PDF: Use browser print-to-PDF with a print-optimized layout, or generate via an edge function
+### Frontend
+- New `src/components/chat/SupportChat.tsx` -- floating chat bubble in bottom-right corner
+- Opens a slide-out panel with conversation history and message input
+- Streaming AI responses rendered with markdown support
+- Available on all dashboard pages via `DashboardLayout`
+- Conversation persistence across sessions
 
 ---
 
-## Phase 3: Real-Time Fleet Updates + Audit Logs (Module 3 + 7)
+## Phase 2: Referral Program + Growth Hooks (Module 2)
 
-### 3A. WebSocket Real-Time Updates
-- Enable Supabase Realtime on `vehicles`, `deliveries`, and `shipments` tables
-- Add realtime subscriptions on Dashboard and Fleet pages so status changes appear instantly
-- Migration: `ALTER PUBLICATION supabase_realtime ADD TABLE vehicles, deliveries, shipments;`
+### Database
+- New `referrals` table: id, referrer_id, referred_email, referral_code (unique), status (pending/completed/rewarded), credits_earned, created_at
+- New `referral_credits` table: id, user_id, credits (integer, default 0), updated_at
+- Add unique referral_code generation via database function
+- RLS: users can see their own referrals and credits
 
-### 3B. Automated Audit Logs
-- Create `audit_logs` table (id, user_id, action, table_name, record_id, old_data, new_data, created_at)
-- Create database trigger functions that log INSERT/UPDATE/DELETE on key tables (shipments, routes, vehicles, deliveries)
-- Add an "Audit Log" section in Settings (admin only) showing recent actions
-- RLS: Only admins can read audit logs
+### Backend
+- New edge function `referral-signup` that checks referral codes during registration and credits both parties
+- Credits = free optimization count added to usage_tracking allowance
 
-### 3C. Usage Tracking + Free Tier Enforcement
-- Create `usage_tracking` table (user_id, month, optimization_count, created_at)
-- Increment counter each time optimize-route is called
-- Edge function checks count before processing; returns 403 with upgrade prompt if limit exceeded
-- Free tier: 50 optimizations/month (updated from 5 in the landing page)
-
----
-
-## Phase 4: Monetization + Stripe (Module 4)
-
-### 4A. Stripe Integration
-- Enable Stripe integration (using the Lovable Stripe tool)
-- Create 3 products/prices: Free ($0), Pro ($99/mo), Enterprise ($999/mo)
-- Edge function for checkout session creation and webhook handling
-- Settings page "Subscription" card shows current plan with Upgrade/Manage buttons
-- Link subscription tier to usage limits in `usage_tracking`
-
-### 4B. In-App Upgrade Prompts
-- When free tier limit is approached (40/50 optimizations), show a toast: "You've used 80% of your monthly optimizations. Upgrade to Pro for unlimited."
-- When green routing is toggled by a free user, show upgrade dialog
-- When analytics export is attempted by a free user, show upgrade dialog
+### Frontend
+- New "Referral Program" card in Settings page
+  - Shows unique referral link (copy to clipboard)
+  - Tracks referrals: pending, completed, credits earned
+  - "Share" buttons for X/LinkedIn with pre-filled branded text
+- Social sharing buttons on Analytics page for sharing report summaries
+  - "Share on X" and "Share on LinkedIn" with branded templates like "We saved $X with RouteFlow AI routing!"
 
 ---
 
-## Phase 5: Predictive Maintenance + Fleet Enhancements (Module 2.2)
+## Phase 3: Churn Prediction + AI Recommendations (Modules 1.3 + 3.1)
 
-### 5A. Vehicle Maintenance Tracking
-- Add columns to `vehicles`: `last_maintenance_date`, `next_maintenance_date`, `mileage_km`, `maintenance_notes`
-- Database migration for new columns
-- Add maintenance section in Fleet page with upcoming maintenance alerts
-- Dashboard widget showing vehicles due for maintenance
+### Backend
+- New edge function `churn-prediction` using Lovable AI
+  - Analyzes: last login date, optimization frequency, feature adoption (which pages visited), usage trend (increasing/decreasing)
+  - Returns risk score (low/medium/high) and recommended action (e.g., offer discount, suggest feature, send re-engagement)
+- Enhance existing `analytics-insights` edge function to include personalized AI recommendations based on historical data
+  - E.g., "Switch to EV routes for 12% savings" based on vehicle fleet composition and route patterns
 
-### 5B. Predictive Maintenance Edge Function
-- Create `supabase/functions/predict-maintenance/index.ts` using Lovable AI
-- Takes vehicle mileage, age, type, last maintenance date
-- Returns predicted maintenance needs and urgency score
-- Display as a card on Fleet page with color-coded alerts
+### Database
+- New `engagement_events` table: id, user_id, event_type (page_view, feature_use, optimization_run), metadata (jsonb), created_at
+- Track key engagement events from the frontend for churn analysis
+- Admin-only churn dashboard view
 
----
-
-## Phase 6: Analytics + Mobile (Module 5 + 6)
-
-### 6A. Customizable Analytics Dashboard
-- Add date range picker (using react-day-picker, already installed) to filter analytics
-- Pull real data from database instead of mock data
-- Aggregate queries via database functions for performance
-
-### 6B. PWA Setup
-- Install vite-plugin-pwa, configure manifest with RouteFlow branding
-- Add mobile meta tags, PWA icons
-- Create `/install` page with install instructions
-- Service worker with navigateFallbackDenylist for `/~oauth`
+### Frontend
+- Admin Dashboard: new "User Health" card showing at-risk users with churn scores
+- Analytics page: enhanced AI insights now include personalized recommendations
+- Track engagement events silently (page views, feature clicks) via a lightweight hook
 
 ---
 
-## Database Migrations Summary
+## Phase 4: Custom Dashboards + Advanced Analytics (Module 3)
 
-1. `profiles` -- add `onboarding_progress` JSONB column
-2. New `user_settings` table with RLS
-3. `routes` -- add `emissions_kg` numeric column
-4. New `audit_logs` table with trigger functions
-5. New `usage_tracking` table with RLS
-6. `vehicles` -- add maintenance columns
-7. Enable Realtime on vehicles, deliveries, shipments
+### Frontend
+- Analytics page: add date range picker using existing react-day-picker
+- Pull real aggregated data from database instead of mock data
+- "Predictive Forecast" card using AI to project next month's metrics based on trends
+- Export to JSON format (compatible with Tableau/Power BI import)
+- Customizable KPI widget order via drag-and-drop (save preference to user_settings)
 
-## New Edge Functions
+### Backend
+- Database function for aggregated analytics queries (monthly shipment counts, avg delivery times, cost trends)
+- Enhance `analytics-insights` to accept date range parameters
 
-1. `optimize-route` -- AI-powered route optimization (Lovable AI)
-2. `analytics-insights` -- AI-driven analytics insights (Lovable AI)
-3. `predict-maintenance` -- Predictive maintenance (Lovable AI)
+---
 
-## New/Modified Pages
+## Phase 5: SEO + Landing Page + Compliance (Modules 2.2 + 4)
 
-- `OnboardingWizard` component (new)
-- `Dashboard.tsx` (add realtime, maintenance widget, onboarding trigger)
-- `Routes.tsx` (green routing toggle, optimize button calls edge function)
-- `Analytics.tsx` (real data, AI insights card, export buttons, date filter)
-- `Fleet.tsx` (maintenance section, predictive alerts)
-- `Settings.tsx` (dark mode, integrations card, audit log, subscription management)
-- `Index.tsx` (update pricing to 50 optimizations free tier)
+### Frontend -- Landing Page Enhancements
+- Add proper meta tags, structured data (JSON-LD for SoftwareApplication), and Open Graph tags
+- Add testimonial section with placeholder quotes
+- Add "How it Works" section with 3-step flow
+- Add FAQ section for SEO keyword targeting ("AI logistics optimization", "B2B delivery platform")
+- Add cookie consent banner (GDPR compliance)
 
-## Out of Scope (Needs External Services)
-- Redis caching (not available in Lovable Cloud)
-- AR overlays (requires native AR SDKs)
-- Voice-activated updates (requires speech-to-text SDK)
-- IoT sensor API integration (external hardware dependency)
-- Hugging Face model fine-tuning (requires ML infrastructure)
-- Multi-modal transport drone simulations (specialized solver)
-- MFA (would need Supabase Auth config changes not available via current tools)
+### Backend -- Enhanced Audit Logging
+- Extend audit_logs to capture login events via a new edge function `log-auth-event`
+- Add data anonymization utility function for shared analytics exports (strip user PII)
+- Add retention policy metadata to audit_logs (configurable retention period in user_settings)
 
-## Implementation Order
-1. Phase 1 (Onboarding + Dark Mode) -- immediate user experience wins
-2. Phase 2 (Green Routing + AI Insights) -- core AI value proposition
-3. Phase 3 (Realtime + Audit Logs + Usage Tracking) -- scalability foundation
-4. Phase 4 (Stripe Monetization) -- revenue enablement
-5. Phase 5 (Predictive Maintenance) -- advanced AI features
-6. Phase 6 (Analytics + PWA) -- polish and mobile
+---
+
+## Technical Details
+
+### New Database Tables
+1. `chat_conversations` -- AI support chat sessions
+2. `chat_messages` -- individual chat messages with Realtime
+3. `referrals` -- referral tracking with unique codes
+4. `referral_credits` -- credit balances for referral rewards
+5. `engagement_events` -- user activity tracking for churn analysis
+
+### New Edge Functions
+1. `support-chat` -- streaming AI support chat
+2. `referral-signup` -- referral code validation and credit assignment
+3. `churn-prediction` -- AI-powered churn risk scoring
+
+### Modified Files
+- `DashboardLayout.tsx` -- add floating chat bubble
+- `Settings.tsx` -- add referral program card
+- `Analytics.tsx` -- date picker, real data, forecast card, JSON export, social sharing
+- `Dashboard.tsx` -- admin user health widget
+- `Index.tsx` -- SEO meta, testimonials, FAQ, how-it-works sections
+- `AuthContext.tsx` -- track engagement events
+- `index.html` -- structured data, enhanced meta tags
+
+### New Components
+- `src/components/chat/SupportChat.tsx`
+- `src/components/chat/ChatMessage.tsx`
+- `src/components/growth/ReferralCard.tsx`
+- `src/components/growth/SocialShareButtons.tsx`
+- `src/components/analytics/DateRangePicker.tsx`
+- `src/components/analytics/ForecastCard.tsx`
+- `src/hooks/useEngagementTracking.ts`
+
+### Implementation Order
+1. Phase 1 (AI Support Chat) -- highest retention impact
+2. Phase 2 (Referral Program) -- growth loop
+3. Phase 3 (Churn Prediction) -- proactive retention
+4. Phase 4 (Advanced Analytics) -- user value
+5. Phase 5 (SEO + Compliance) -- acquisition and trust
 

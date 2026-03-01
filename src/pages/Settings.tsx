@@ -40,10 +40,11 @@ const Settings = () => {
 
   const handleSave = async () => {
     if (!user) return;
+    if (!name.trim()) { toast.error("Name cannot be empty"); return; }
     setSaving(true);
     const { error } = await supabase.from("profiles").update({ full_name: name, company, phone }).eq("id", user.id);
     if (error) toast.error(error.message);
-    else toast.success("Profile updated");
+    else toast.success("Profile updated ✓");
     setSaving(false);
   };
 
@@ -135,7 +136,7 @@ const Settings = () => {
                 <p className="font-medium">Free Plan</p>
                 <p className="text-sm text-muted-foreground">50 optimizations/month, basic dashboard</p>
               </div>
-              <Button variant="outline" className="w-full sm:w-auto">Upgrade</Button>
+              <Button variant="outline" className="w-full sm:w-auto" onClick={() => toast.info("Pro plans coming soon! Stay tuned.")}>Upgrade</Button>
             </div>
           </CardContent>
         </Card>

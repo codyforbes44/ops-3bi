@@ -175,7 +175,7 @@ const Analytics = () => {
             <CardContent>
               <ResponsiveContainer width="100%" height={chartHeight}>
                 <PieChart>
-                  <Pie data={fleetUtil} cx="50%" cy="50%" innerRadius={isMobile ? 45 : 60} outerRadius={isMobile ? 70 : 90} dataKey="value" label={({ name, value }) => `${name} ${value}%`}>
+                  <Pie data={fleetUtil} cx="50%" cy="50%" innerRadius={isMobile ? 45 : 60} outerRadius={isMobile ? 70 : 90} dataKey="value" label={isMobile ? false : ({ name, value }) => `${name} ${value}%`}>
                     {fleetUtil.map((_, i) => <Cell key={i} fill={COLORS[i]} />)}
                   </Pie>
                   <Tooltip formatter={(v: number) => [`${v}%`]} />

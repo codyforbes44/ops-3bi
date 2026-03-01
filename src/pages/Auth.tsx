@@ -100,11 +100,12 @@ const Auth = () => {
       {/* Right panel - auth form */}
       <div className="flex-1 flex items-center justify-center p-6 lg:p-12">
         <div className="w-full max-w-md">
-          <div className="lg:hidden mb-8 text-center">
+          <div className="lg:hidden mb-8 text-center space-y-2">
             <h1 className="font-display text-2xl font-bold text-foreground flex items-center justify-center gap-2">
               <Truck className="h-7 w-7 text-primary" />
               RouteFlow
             </h1>
+            <button onClick={() => navigate("/")} className="text-sm text-muted-foreground hover:text-foreground transition-colors">← Back to home</button>
           </div>
 
           <Tabs defaultValue="login" className="w-full">
@@ -120,16 +121,16 @@ const Auth = () => {
                   <CardDescription>Sign in to your account to continue</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <form onSubmit={handleLogin} className="space-y-4">
+                   <form onSubmit={handleLogin} className="space-y-4">
                     <div className="space-y-2">
                       <Label htmlFor="login-email">Email</Label>
-                      <Input id="login-email" type="email" value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} placeholder="you@company.com" required />
+                      <Input id="login-email" type="email" value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} placeholder="you@company.com" required autoComplete="email" className="h-11 sm:h-10" />
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="login-password">Password</Label>
-                      <Input id="login-password" type="password" value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} placeholder="••••••••" required />
+                      <Input id="login-password" type="password" value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} placeholder="••••••••" required autoComplete="current-password" className="h-11 sm:h-10" />
                     </div>
-                    <Button type="submit" className="w-full" disabled={isLoading}>
+                    <Button type="submit" className="w-full h-11 sm:h-10" disabled={isLoading}>
                       {isLoading ? "Signing in..." : "Sign In"}
                     </Button>
                   </form>
@@ -147,28 +148,29 @@ const Auth = () => {
                   <form onSubmit={handleSignup} className="space-y-4">
                     <div className="space-y-2">
                       <Label htmlFor="signup-name">Full Name</Label>
-                      <Input id="signup-name" value={signupName} onChange={(e) => setSignupName(e.target.value)} placeholder="John Doe" required />
+                      <Input id="signup-name" value={signupName} onChange={(e) => setSignupName(e.target.value)} placeholder="John Doe" required autoComplete="name" className="h-11 sm:h-10" />
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="signup-email">Email</Label>
-                      <Input id="signup-email" type="email" value={signupEmail} onChange={(e) => setSignupEmail(e.target.value)} placeholder="you@company.com" required />
+                      <Input id="signup-email" type="email" value={signupEmail} onChange={(e) => setSignupEmail(e.target.value)} placeholder="you@company.com" required autoComplete="email" className="h-11 sm:h-10" />
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="signup-password">Password</Label>
-                      <Input id="signup-password" type="password" value={signupPassword} onChange={(e) => setSignupPassword(e.target.value)} placeholder="••••••••" required minLength={6} />
+                      <Input id="signup-password" type="password" value={signupPassword} onChange={(e) => setSignupPassword(e.target.value)} placeholder="••••••••" required minLength={6} autoComplete="new-password" className="h-11 sm:h-10" />
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="signup-role">Role</Label>
                       <Select value={signupRole} onValueChange={setSignupRole}>
-                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectTrigger className="h-11 sm:h-10"><SelectValue /></SelectTrigger>
                         <SelectContent>
                           <SelectItem value="admin">Admin</SelectItem>
                           <SelectItem value="dispatcher">Dispatcher</SelectItem>
                           <SelectItem value="driver">Driver</SelectItem>
                         </SelectContent>
                       </Select>
+                      <p className="text-xs text-muted-foreground">Admin: full access · Dispatcher: manage shipments & routes · Driver: view assigned deliveries</p>
                     </div>
-                    <Button type="submit" className="w-full" disabled={isLoading}>
+                    <Button type="submit" className="w-full h-11 sm:h-10" disabled={isLoading}>
                       {isLoading ? "Creating account..." : "Create Account"}
                     </Button>
                   </form>

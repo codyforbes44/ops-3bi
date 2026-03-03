@@ -4,6 +4,8 @@ import StatusBadge from "@/components/dashboard/StatusBadge";
 import PageHeader from "@/components/layout/PageHeader";
 import { ResponsiveTable, Column } from "@/components/ui/responsive-table";
 import { AdaptiveDialog } from "@/components/ui/adaptive-dialog";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -17,6 +19,7 @@ import type { Tables, TablesInsert } from "@/integrations/supabase/types";
 
 const Fleet = () => {
   const [vehicles, setVehicles] = useState<Tables<"vehicles">[]>([]);
+  const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<Partial<TablesInsert<"vehicles">>>({ name: "", license_plate: "", type: "van", capacity_kg: 1000 });
   const [predictions, setPredictions] = useState<any[]>([]);
@@ -25,6 +28,7 @@ const Fleet = () => {
   const fetchVehicles = async () => {
     const { data } = await supabase.from("vehicles").select("*").order("created_at", { ascending: false });
     if (data) setVehicles(data);
+    setLoading(false);
   };
 
   useEffect(() => {
@@ -135,9 +139,23 @@ const Fleet = () => {
         )}
 
         <Card>
-          <CardHeader><CardTitle className="font-display text-lg flex items-center gap-2"><Truck className="h-5 w-5" /> Vehicles ({vehicles.length})</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="font-display text-lg flex items-center gap-2"><Truck className="h-5 w-5" /> Vehicles {!loading && `(${vehicles.length})`}</CardTitle></CardHeader>
           <CardContent>
-            <ResponsiveTable data={vehicles} columns={columns} keyExtractor={(v) => v.id} emptyMessage="No vehicles yet. Add your first vehicle to get started." />
+            {loading ? (
+              <div className="space-y-3" role="status" aria-label="Loading vehicles">
+                {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}
+              </div>
+            ) : vehicles.length === 0 ? (
+              <EmptyState
+                icon={Truck}
+                title="No vehicles yet"
+                description="Add your first vehicle to start managing your fleet."
+                actionLabel="Add Vehicle"
+                onAction={() => setOpen(true)}
+              />
+            ) : (
+              <ResponsiveTable data={vehicles} columns={columns} keyExtractor={(v) => v.id} />
+            )}
           </CardContent>
         </Card>
       </div>

@@ -162,7 +162,7 @@ const Demo = () => {
     <div className="min-h-screen bg-background relative overflow-x-hidden">
       {/* Demo Badge */}
       <motion.div
-        className="fixed top-16 right-3 sm:top-4 sm:right-4 z-50"
+        className="fixed top-16 right-3 sm:right-4 z-50"
         initial={{ opacity: 0, x: 20 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ delay: 0.5, duration: 0.4 }}

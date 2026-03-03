@@ -21,14 +21,18 @@ const Shipments = () => {
   const { user } = useAuth();
   const [shipments, setShipments] = useState<Tables<"shipments">[]>([]);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({
     origin_address: "", destination_address: "", cargo_type: "general", weight_kg: "", priority: "normal", notes: "",
   });
 
   const fetchData = async () => {
-    const { data } = await supabase.from("shipments").select("*").order("created_at", { ascending: false });
-    if (data) setShipments(data);
+    setLoading(true);
+    setFetchError(null);
+    const { data, error } = await supabase.from("shipments").select("*").order("created_at", { ascending: false });
+    if (error) { setFetchError(error.message); }
+    else if (data) { setShipments(data); }
     setLoading(false);
   };
 
@@ -115,6 +119,8 @@ const Shipments = () => {
           count={shipments.length}
           loading={loading}
           isEmpty={shipments.length === 0}
+          error={fetchError}
+          onRetry={fetchData}
           emptyTitle="No shipments yet"
           emptyDescription="Create your first shipment to get started."
           emptyActionLabel="New Shipment"

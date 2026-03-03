@@ -12,6 +12,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Truck, Package, Map, DollarSign, Clock, Leaf, TrendingUp, Wrench, Users, Loader2, ChevronDown } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/ui/empty-state";
 import { toast } from "sonner";
 import CRMOrdersWidget from "@/components/crm/CRMOrdersWidget";
 import ERPInventoryWidget from "@/components/erp/ERPInventoryWidget";
@@ -28,6 +30,8 @@ const Dashboard = () => {
   const [recentShipments, setRecentShipments] = useState<any[]>([]);
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [maintenanceAlerts, setMaintenanceAlerts] = useState<any[]>([]);
+  const [loadingStats, setLoadingStats] = useState(true);
+  const [loadingShipments, setLoadingShipments] = useState(true);
   const [churnPredictions, setChurnPredictions] = useState<any[]>([]);
   const [loadingChurn, setLoadingChurn] = useState(false);
   const [maintenanceOpen, setMaintenanceOpen] = useState(!isMobile);
@@ -58,11 +62,13 @@ const Dashboard = () => {
         supabase.from("routes").select("id", { count: "exact", head: true }),
       ]);
       setStats({ vehicles: v.count || 0, shipments: s.count || 0, deliveries: d.count || 0, routes: r.count || 0 });
+      setLoadingStats(false);
     };
 
     const fetchRecent = async () => {
       const { data } = await supabase.from("shipments").select("*").order("created_at", { ascending: false }).limit(5);
       if (data) setRecentShipments(data);
+      setLoadingShipments(false);
     };
 
     const fetchMaintenanceAlerts = async () => {
@@ -112,11 +118,19 @@ const Dashboard = () => {
         {/* KPI Grid – horizontal scroll on mobile */}
         <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
           <div className="flex gap-4 sm:grid sm:grid-cols-2 lg:grid-cols-4 min-w-max sm:min-w-0">
-            <KPICard title="Active Vehicles" value={stats.vehicles} icon={Truck} variant="primary" trend={{ value: 12, isPositive: true }} />
-            <KPICard title="Total Shipments" value={stats.shipments} icon={Package} variant="default" trend={{ value: 8, isPositive: true }} />
-            <KPICard title="Deliveries" value={stats.deliveries} icon={Map} variant="success" trend={{ value: 15, isPositive: true }} />
-            {(isAdmin || isDispatcher) && <KPICard title="Active Routes" value={stats.routes} icon={TrendingUp} variant="warning" />}
-            {isDriver && <KPICard title="On-Time Rate" value="94%" icon={Clock} variant="success" trend={{ value: 3, isPositive: true }} />}
+            {loadingStats ? (
+              <>
+                {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-24 w-44 sm:w-full rounded-xl" />)}
+              </>
+            ) : (
+              <>
+                <KPICard title="Active Vehicles" value={stats.vehicles} icon={Truck} variant="primary" trend={{ value: 12, isPositive: true }} />
+                <KPICard title="Total Shipments" value={stats.shipments} icon={Package} variant="default" trend={{ value: 8, isPositive: true }} />
+                <KPICard title="Deliveries" value={stats.deliveries} icon={Map} variant="success" trend={{ value: 15, isPositive: true }} />
+                {(isAdmin || isDispatcher) && <KPICard title="Active Routes" value={stats.routes} icon={TrendingUp} variant="warning" />}
+                {isDriver && <KPICard title="On-Time Rate" value="94%" icon={Clock} variant="success" trend={{ value: 3, isPositive: true }} />}
+              </>
+            )}
           </div>
         </div>
 
@@ -261,12 +275,23 @@ const Dashboard = () => {
               <CardTitle className="font-display text-lg">Recent Shipments</CardTitle>
             </CardHeader>
             <CardContent>
-              <ResponsiveTable
-                data={recentShipments}
-                columns={shipmentColumns}
-                keyExtractor={(s) => s.id}
-                emptyMessage="No shipments yet. Create your first shipment to get started."
-              />
+              {loadingShipments ? (
+                <div className="space-y-3" role="status" aria-label="Loading shipments">
+                  {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}
+                </div>
+              ) : recentShipments.length === 0 ? (
+                <EmptyState
+                  icon={Package}
+                  title="No shipments yet"
+                  description="Create your first shipment to get started."
+                />
+              ) : (
+                <ResponsiveTable
+                  data={recentShipments}
+                  columns={shipmentColumns}
+                  keyExtractor={(s) => s.id}
+                />
+              )}
             </CardContent>
           </Card>
         )}

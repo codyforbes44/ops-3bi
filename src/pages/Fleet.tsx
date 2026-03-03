@@ -19,14 +19,18 @@ import type { Tables, TablesInsert } from "@/integrations/supabase/types";
 const Fleet = () => {
   const [vehicles, setVehicles] = useState<Tables<"vehicles">[]>([]);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<Partial<TablesInsert<"vehicles">>>({ name: "", license_plate: "", type: "van", capacity_kg: 1000 });
   const [predictions, setPredictions] = useState<any[]>([]);
   const [loadingPredictions, setLoadingPredictions] = useState(false);
 
   const fetchVehicles = async () => {
-    const { data } = await supabase.from("vehicles").select("*").order("created_at", { ascending: false });
-    if (data) setVehicles(data);
+    setLoading(true);
+    setFetchError(null);
+    const { data, error } = await supabase.from("vehicles").select("*").order("created_at", { ascending: false });
+    if (error) { setFetchError(error.message); }
+    else if (data) { setVehicles(data); }
     setLoading(false);
   };
 
@@ -143,6 +147,8 @@ const Fleet = () => {
           count={vehicles.length}
           loading={loading}
           isEmpty={vehicles.length === 0}
+          error={fetchError}
+          onRetry={fetchVehicles}
           emptyTitle="No vehicles yet"
           emptyDescription="Add your first vehicle to start managing your fleet."
           emptyActionLabel="Add Vehicle"

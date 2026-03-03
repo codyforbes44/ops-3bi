@@ -4,8 +4,7 @@ import StatusBadge from "@/components/dashboard/StatusBadge";
 import PageHeader from "@/components/layout/PageHeader";
 import { ResponsiveTable, Column } from "@/components/ui/responsive-table";
 import { AdaptiveDialog } from "@/components/ui/adaptive-dialog";
-import { EmptyState } from "@/components/ui/empty-state";
-import { TableSkeleton } from "@/components/ui/page-skeletons";
+import { DataCard } from "@/components/ui/data-card";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -65,24 +64,19 @@ const Drivers = () => {
           </div>
         </AdaptiveDialog>
 
-        <Card>
-          <CardHeader><CardTitle className="font-display text-lg flex items-center gap-2"><Users className="h-5 w-5" /> Drivers {!loading && `(${drivers.length})`}</CardTitle></CardHeader>
-          <CardContent>
-            {loading ? (
-              <TableSkeleton label="Loading drivers" />
-            ) : drivers.length === 0 ? (
-              <EmptyState
-                icon={Users}
-                title="No drivers yet"
-                description="Add your first driver to start managing assignments."
-                actionLabel="Add Driver"
-                onAction={() => setOpen(true)}
-              />
-            ) : (
-              <ResponsiveTable data={drivers} columns={columns} keyExtractor={(d) => d.id} />
-            )}
-          </CardContent>
-        </Card>
+        <DataCard
+          icon={Users}
+          title="Drivers"
+          count={drivers.length}
+          loading={loading}
+          isEmpty={drivers.length === 0}
+          emptyTitle="No drivers yet"
+          emptyDescription="Add your first driver to start managing assignments."
+          emptyActionLabel="Add Driver"
+          onEmptyAction={() => setOpen(true)}
+        >
+          <ResponsiveTable data={drivers} columns={columns} keyExtractor={(d) => d.id} />
+        </DataCard>
       </div>
     </DashboardLayout>
   );

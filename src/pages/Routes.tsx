@@ -3,6 +3,8 @@ import DashboardLayout from "@/components/layout/DashboardLayout";
 import StatusBadge from "@/components/dashboard/StatusBadge";
 import PageHeader from "@/components/layout/PageHeader";
 import { ResponsiveTable, Column } from "@/components/ui/responsive-table";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -14,6 +16,7 @@ import type { Tables } from "@/integrations/supabase/types";
 
 const Routes = () => {
   const [routes, setRoutes] = useState<Tables<"routes">[]>([]);
+  const [loading, setLoading] = useState(true);
   const [greenRouting, setGreenRouting] = useState(false);
   const [optimizing, setOptimizing] = useState(false);
   const [pendingShipments, setPendingShipments] = useState<any[]>([]);
@@ -21,6 +24,7 @@ const Routes = () => {
   const fetchRoutes = async () => {
     const { data } = await supabase.from("routes").select("*").order("created_at", { ascending: false });
     if (data) setRoutes(data);
+    setLoading(false);
   };
 
   const fetchPendingShipments = async () => {
@@ -105,9 +109,21 @@ const Routes = () => {
         )}
 
         <Card>
-          <CardHeader><CardTitle className="font-display text-lg flex items-center gap-2"><RouteIcon className="h-5 w-5" /> Routes ({routes.length})</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="font-display text-lg flex items-center gap-2"><RouteIcon className="h-5 w-5" /> Routes {!loading && `(${routes.length})`}</CardTitle></CardHeader>
           <CardContent>
-            <ResponsiveTable data={routes} columns={columns} keyExtractor={(r) => r.id} emptyMessage="No routes yet. Create shipments and optimize routes to get started." />
+            {loading ? (
+              <div className="space-y-3" role="status" aria-label="Loading routes">
+                {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}
+              </div>
+            ) : routes.length === 0 ? (
+              <EmptyState
+                icon={RouteIcon}
+                title="No routes yet"
+                description="Create shipments and optimize routes to get started."
+              />
+            ) : (
+              <ResponsiveTable data={routes} columns={columns} keyExtractor={(r) => r.id} />
+            )}
           </CardContent>
         </Card>
       </div>

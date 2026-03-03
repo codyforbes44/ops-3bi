@@ -4,6 +4,8 @@ import StatusBadge from "@/components/dashboard/StatusBadge";
 import PageHeader from "@/components/layout/PageHeader";
 import { ResponsiveTable, Column } from "@/components/ui/responsive-table";
 import { AdaptiveDialog } from "@/components/ui/adaptive-dialog";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,6 +21,7 @@ import type { Tables } from "@/integrations/supabase/types";
 const Shipments = () => {
   const { user } = useAuth();
   const [shipments, setShipments] = useState<Tables<"shipments">[]>([]);
+  const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({
     origin_address: "", destination_address: "", cargo_type: "general", weight_kg: "", priority: "normal", notes: "",
@@ -27,6 +30,7 @@ const Shipments = () => {
   const fetchData = async () => {
     const { data } = await supabase.from("shipments").select("*").order("created_at", { ascending: false });
     if (data) setShipments(data);
+    setLoading(false);
   };
 
   useEffect(() => { fetchData(); }, []);
@@ -107,14 +111,23 @@ const Shipments = () => {
         </AdaptiveDialog>
 
         <Card>
-          <CardHeader><CardTitle className="font-display text-lg flex items-center gap-2"><Package className="h-5 w-5" /> All Shipments ({shipments.length})</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="font-display text-lg flex items-center gap-2"><Package className="h-5 w-5" /> All Shipments {!loading && `(${shipments.length})`}</CardTitle></CardHeader>
           <CardContent>
-            <ResponsiveTable
-              data={shipments}
-              columns={columns}
-              keyExtractor={(s) => s.id}
-              emptyMessage="No shipments yet. Create your first shipment to get started."
-            />
+            {loading ? (
+              <div className="space-y-3" role="status" aria-label="Loading shipments">
+                {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}
+              </div>
+            ) : shipments.length === 0 ? (
+              <EmptyState
+                icon={Package}
+                title="No shipments yet"
+                description="Create your first shipment to get started."
+                actionLabel="New Shipment"
+                onAction={() => setOpen(true)}
+              />
+            ) : (
+              <ResponsiveTable data={shipments} columns={columns} keyExtractor={(s) => s.id} />
+            )}
           </CardContent>
         </Card>
       </div>

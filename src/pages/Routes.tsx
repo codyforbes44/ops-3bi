@@ -4,7 +4,7 @@ import StatusBadge from "@/components/dashboard/StatusBadge";
 import PageHeader from "@/components/layout/PageHeader";
 import { ResponsiveTable, Column } from "@/components/ui/responsive-table";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Skeleton } from "@/components/ui/skeleton";
+import { TableSkeleton } from "@/components/ui/page-skeletons";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -112,9 +112,7 @@ const Routes = () => {
           <CardHeader><CardTitle className="font-display text-lg flex items-center gap-2"><RouteIcon className="h-5 w-5" /> Routes {!loading && `(${routes.length})`}</CardTitle></CardHeader>
           <CardContent>
             {loading ? (
-              <div className="space-y-3" role="status" aria-label="Loading routes">
-                {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}
-              </div>
+              <TableSkeleton label="Loading routes" />
             ) : routes.length === 0 ? (
               <EmptyState
                 icon={RouteIcon}

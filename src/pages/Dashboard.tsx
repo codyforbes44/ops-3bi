@@ -14,6 +14,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { Truck, Package, Map, DollarSign, Clock, Leaf, TrendingUp, Wrench, Users, Loader2, ChevronDown } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
+import { TableSkeleton, KPIGridSkeleton } from "@/components/ui/page-skeletons";
 import { toast } from "sonner";
 import CRMOrdersWidget from "@/components/crm/CRMOrdersWidget";
 import ERPInventoryWidget from "@/components/erp/ERPInventoryWidget";
@@ -116,23 +117,19 @@ const Dashboard = () => {
         />
 
         {/* KPI Grid – horizontal scroll on mobile */}
-        <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
-          <div className="flex gap-4 sm:grid sm:grid-cols-2 lg:grid-cols-4 min-w-max sm:min-w-0">
-            {loadingStats ? (
-              <>
-                {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-24 w-44 sm:w-full rounded-xl" />)}
-              </>
-            ) : (
-              <>
-                <KPICard title="Active Vehicles" value={stats.vehicles} icon={Truck} variant="primary" trend={{ value: 12, isPositive: true }} />
-                <KPICard title="Total Shipments" value={stats.shipments} icon={Package} variant="default" trend={{ value: 8, isPositive: true }} />
-                <KPICard title="Deliveries" value={stats.deliveries} icon={Map} variant="success" trend={{ value: 15, isPositive: true }} />
-                {(isAdmin || isDispatcher) && <KPICard title="Active Routes" value={stats.routes} icon={TrendingUp} variant="warning" />}
-                {isDriver && <KPICard title="On-Time Rate" value="94%" icon={Clock} variant="success" trend={{ value: 3, isPositive: true }} />}
-              </>
-            )}
+        {loadingStats ? (
+          <KPIGridSkeleton />
+        ) : (
+          <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
+            <div className="flex gap-4 sm:grid sm:grid-cols-2 lg:grid-cols-4 min-w-max sm:min-w-0">
+              <KPICard title="Active Vehicles" value={stats.vehicles} icon={Truck} variant="primary" trend={{ value: 12, isPositive: true }} />
+              <KPICard title="Total Shipments" value={stats.shipments} icon={Package} variant="default" trend={{ value: 8, isPositive: true }} />
+              <KPICard title="Deliveries" value={stats.deliveries} icon={Map} variant="success" trend={{ value: 15, isPositive: true }} />
+              {(isAdmin || isDispatcher) && <KPICard title="Active Routes" value={stats.routes} icon={TrendingUp} variant="warning" />}
+              {isDriver && <KPICard title="On-Time Rate" value="94%" icon={Clock} variant="success" trend={{ value: 3, isPositive: true }} />}
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Admin KPIs */}
         {isAdmin && (
@@ -276,9 +273,7 @@ const Dashboard = () => {
             </CardHeader>
             <CardContent>
               {loadingShipments ? (
-                <div className="space-y-3" role="status" aria-label="Loading shipments">
-                  {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}
-                </div>
+                <TableSkeleton label="Loading shipments" />
               ) : recentShipments.length === 0 ? (
                 <EmptyState
                   icon={Package}

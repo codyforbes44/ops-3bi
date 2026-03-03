@@ -15,6 +15,7 @@ import { Truck, Package, Map, DollarSign, Clock, Leaf, TrendingUp, Wrench, Users
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { TableSkeleton, KPIGridSkeleton } from "@/components/ui/page-skeletons";
+import { DataCard } from "@/components/ui/data-card";
 import { toast } from "sonner";
 import CRMOrdersWidget from "@/components/crm/CRMOrdersWidget";
 import ERPInventoryWidget from "@/components/erp/ERPInventoryWidget";
@@ -267,28 +268,20 @@ const Dashboard = () => {
 
         {/* Recent Shipments */}
         {(isAdmin || isDispatcher) && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="font-display text-lg">Recent Shipments</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {loadingShipments ? (
-                <TableSkeleton label="Loading shipments" />
-              ) : recentShipments.length === 0 ? (
-                <EmptyState
-                  icon={Package}
-                  title="No shipments yet"
-                  description="Create your first shipment to get started."
-                />
-              ) : (
-                <ResponsiveTable
-                  data={recentShipments}
-                  columns={shipmentColumns}
-                  keyExtractor={(s) => s.id}
-                />
-              )}
-            </CardContent>
-          </Card>
+          <DataCard
+            icon={Package}
+            title="Recent Shipments"
+            loading={loadingShipments}
+            isEmpty={recentShipments.length === 0}
+            emptyTitle="No shipments yet"
+            emptyDescription="Create your first shipment to get started."
+          >
+            <ResponsiveTable
+              data={recentShipments}
+              columns={shipmentColumns}
+              keyExtractor={(s) => s.id}
+            />
+          </DataCard>
         )}
       </div>
     </DashboardLayout>

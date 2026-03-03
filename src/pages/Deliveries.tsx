@@ -3,8 +3,7 @@ import DashboardLayout from "@/components/layout/DashboardLayout";
 import StatusBadge from "@/components/dashboard/StatusBadge";
 import PageHeader from "@/components/layout/PageHeader";
 import { ResponsiveTable, Column } from "@/components/ui/responsive-table";
-import { EmptyState } from "@/components/ui/empty-state";
-import { TableSkeleton } from "@/components/ui/page-skeletons";
+import { DataCard } from "@/components/ui/data-card";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Map, Package } from "lucide-react";
@@ -46,22 +45,17 @@ const Deliveries = () => {
       <div className="space-y-5 sm:space-y-6">
         <PageHeader title="Deliveries" subtitle="Track and manage all deliveries" />
 
-        <Card>
-          <CardHeader><CardTitle className="font-display text-lg flex items-center gap-2"><Map className="h-5 w-5" /> All Deliveries {!loading && `(${deliveries.length})`}</CardTitle></CardHeader>
-          <CardContent>
-            {loading ? (
-              <TableSkeleton label="Loading deliveries" />
-            ) : deliveries.length === 0 ? (
-              <EmptyState
-                icon={Package}
-                title="No deliveries yet"
-                description="Deliveries will appear here once routes are assigned and shipments are dispatched."
-              />
-            ) : (
-              <ResponsiveTable data={deliveries} columns={columns} keyExtractor={(d) => d.id} />
-            )}
-          </CardContent>
-        </Card>
+        <DataCard
+          icon={Package}
+          title="All Deliveries"
+          count={deliveries.length}
+          loading={loading}
+          isEmpty={deliveries.length === 0}
+          emptyTitle="No deliveries yet"
+          emptyDescription="Deliveries will appear here once routes are assigned and shipments are dispatched."
+        >
+          <ResponsiveTable data={deliveries} columns={columns} keyExtractor={(d) => d.id} />
+        </DataCard>
       </div>
     </DashboardLayout>
   );

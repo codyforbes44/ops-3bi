@@ -4,8 +4,7 @@ import StatusBadge from "@/components/dashboard/StatusBadge";
 import PageHeader from "@/components/layout/PageHeader";
 import { ResponsiveTable, Column } from "@/components/ui/responsive-table";
 import { AdaptiveDialog } from "@/components/ui/adaptive-dialog";
-import { EmptyState } from "@/components/ui/empty-state";
-import { TableSkeleton } from "@/components/ui/page-skeletons";
+import { DataCard } from "@/components/ui/data-card";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -110,24 +109,19 @@ const Shipments = () => {
           </div>
         </AdaptiveDialog>
 
-        <Card>
-          <CardHeader><CardTitle className="font-display text-lg flex items-center gap-2"><Package className="h-5 w-5" /> All Shipments {!loading && `(${shipments.length})`}</CardTitle></CardHeader>
-          <CardContent>
-            {loading ? (
-              <TableSkeleton label="Loading shipments" />
-            ) : shipments.length === 0 ? (
-              <EmptyState
-                icon={Package}
-                title="No shipments yet"
-                description="Create your first shipment to get started."
-                actionLabel="New Shipment"
-                onAction={() => setOpen(true)}
-              />
-            ) : (
-              <ResponsiveTable data={shipments} columns={columns} keyExtractor={(s) => s.id} />
-            )}
-          </CardContent>
-        </Card>
+        <DataCard
+          icon={Package}
+          title="All Shipments"
+          count={shipments.length}
+          loading={loading}
+          isEmpty={shipments.length === 0}
+          emptyTitle="No shipments yet"
+          emptyDescription="Create your first shipment to get started."
+          emptyActionLabel="New Shipment"
+          onEmptyAction={() => setOpen(true)}
+        >
+          <ResponsiveTable data={shipments} columns={columns} keyExtractor={(s) => s.id} />
+        </DataCard>
       </div>
     </DashboardLayout>
   );

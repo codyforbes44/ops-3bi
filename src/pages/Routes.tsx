@@ -3,8 +3,7 @@ import DashboardLayout from "@/components/layout/DashboardLayout";
 import StatusBadge from "@/components/dashboard/StatusBadge";
 import PageHeader from "@/components/layout/PageHeader";
 import { ResponsiveTable, Column } from "@/components/ui/responsive-table";
-import { EmptyState } from "@/components/ui/empty-state";
-import { TableSkeleton } from "@/components/ui/page-skeletons";
+import { DataCard } from "@/components/ui/data-card";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -108,22 +107,17 @@ const Routes = () => {
           </Card>
         )}
 
-        <Card>
-          <CardHeader><CardTitle className="font-display text-lg flex items-center gap-2"><RouteIcon className="h-5 w-5" /> Routes {!loading && `(${routes.length})`}</CardTitle></CardHeader>
-          <CardContent>
-            {loading ? (
-              <TableSkeleton label="Loading routes" />
-            ) : routes.length === 0 ? (
-              <EmptyState
-                icon={RouteIcon}
-                title="No routes yet"
-                description="Create shipments and optimize routes to get started."
-              />
-            ) : (
-              <ResponsiveTable data={routes} columns={columns} keyExtractor={(r) => r.id} />
-            )}
-          </CardContent>
-        </Card>
+        <DataCard
+          icon={RouteIcon}
+          title="Routes"
+          count={routes.length}
+          loading={loading}
+          isEmpty={routes.length === 0}
+          emptyTitle="No routes yet"
+          emptyDescription="Create shipments and optimize routes to get started."
+        >
+          <ResponsiveTable data={routes} columns={columns} keyExtractor={(r) => r.id} />
+        </DataCard>
       </div>
     </DashboardLayout>
   );

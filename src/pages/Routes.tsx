@@ -16,13 +16,17 @@ import type { Tables } from "@/integrations/supabase/types";
 const Routes = () => {
   const [routes, setRoutes] = useState<Tables<"routes">[]>([]);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
   const [greenRouting, setGreenRouting] = useState(false);
   const [optimizing, setOptimizing] = useState(false);
   const [pendingShipments, setPendingShipments] = useState<any[]>([]);
 
   const fetchRoutes = async () => {
-    const { data } = await supabase.from("routes").select("*").order("created_at", { ascending: false });
-    if (data) setRoutes(data);
+    setLoading(true);
+    setFetchError(null);
+    const { data, error } = await supabase.from("routes").select("*").order("created_at", { ascending: false });
+    if (error) { setFetchError(error.message); }
+    else if (data) { setRoutes(data); }
     setLoading(false);
   };
 
@@ -113,6 +117,8 @@ const Routes = () => {
           count={routes.length}
           loading={loading}
           isEmpty={routes.length === 0}
+          error={fetchError}
+          onRetry={fetchRoutes}
           emptyTitle="No routes yet"
           emptyDescription="Create shipments and optimize routes to get started."
         >

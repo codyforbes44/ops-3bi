@@ -13,10 +13,14 @@ import { format } from "date-fns";
 const Deliveries = () => {
   const [deliveries, setDeliveries] = useState<Tables<"deliveries">[]>([]);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
 
   const fetchData = async () => {
-    const { data } = await supabase.from("deliveries").select("*").order("created_at", { ascending: false });
-    if (data) setDeliveries(data);
+    setLoading(true);
+    setFetchError(null);
+    const { data, error } = await supabase.from("deliveries").select("*").order("created_at", { ascending: false });
+    if (error) { setFetchError(error.message); }
+    else if (data) { setDeliveries(data); }
     setLoading(false);
   };
 
@@ -51,6 +55,8 @@ const Deliveries = () => {
           count={deliveries.length}
           loading={loading}
           isEmpty={deliveries.length === 0}
+          error={fetchError}
+          onRetry={fetchData}
           emptyTitle="No deliveries yet"
           emptyDescription="Deliveries will appear here once routes are assigned and shipments are dispatched."
         >

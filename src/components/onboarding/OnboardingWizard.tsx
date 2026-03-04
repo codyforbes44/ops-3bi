@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { LayoutDashboard, Package, Zap, BarChart3, CheckCircle2 } from "lucide-react";
 
 const steps = [
-  { icon: CheckCircle2, title: "Welcome to RouteFlow!", description: "Let's get you started with a quick tour of the platform. You'll learn how to manage shipments, optimize routes, and track analytics." },
+  { icon: CheckCircle2, title: "Welcome to 3BI.AI!", description: "Let's get you started with a quick tour of the platform. You'll learn how to manage shipments, optimize routes, and track analytics." },
   { icon: LayoutDashboard, title: "Your Dashboard", description: "The dashboard gives you a real-time overview of your fleet, active shipments, and key performance metrics like on-time delivery rate and cost savings." },
   { icon: Package, title: "Create Shipments", description: "Head to Shipments to book new deliveries. Enter origin, destination, cargo details, and time windows. Our system generates a reference number automatically." },
   { icon: Zap, title: "Optimize Routes", description: "Use the Routes page to optimize delivery paths. Toggle eco-friendly routing for sustainability. Our AI engine minimizes distance, time, and emissions." },

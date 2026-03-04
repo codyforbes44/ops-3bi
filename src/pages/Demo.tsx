@@ -186,7 +186,7 @@ const Demo = () => {
             </Button>
             <div className="flex items-center gap-2">
               <Truck className="h-5 w-5 text-primary" />
-              <span className="font-display text-lg font-bold">RouteFlow</span>
+              <span className="font-display text-lg font-bold">3BI.AI</span>
             </div>
           </div>
           <Button size="sm" onClick={() => navigate("/auth")}>
@@ -215,7 +215,7 @@ const Demo = () => {
             transition={{ duration: 0.5, delay: 0.1 }}
           >
             <h1 className="font-display text-2xl sm:text-3xl font-bold">Interactive Demo</h1>
-            <p className="text-sm text-muted-foreground">Explore RouteFlow with realistic sample data — no account needed.</p>
+            <p className="text-sm text-muted-foreground">Explore 3BI.AI with realistic sample data — no account needed.</p>
           </motion.div>
         </div>
 
@@ -371,7 +371,7 @@ const Demo = () => {
           transition={{ duration: 0.5 }}
         >
           <h2 className="font-display text-xl sm:text-2xl font-bold">Explore Features</h2>
-          <p className="text-sm text-muted-foreground">Click each tab to see RouteFlow's core modules in action.</p>
+          <p className="text-sm text-muted-foreground">Click each tab to see 3BI.AI's core modules in action.</p>
         </motion.div>
 
         <motion.div

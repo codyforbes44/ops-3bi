@@ -144,7 +144,7 @@ const CRMSetupWizard = ({ open, onClose, onCreated }: CRMSetupWizardProps) => {
             <div className="space-y-2">
               <Label>Outbound Webhook URL (optional)</Label>
               <Input value={webhookUrl} onChange={(e) => setWebhookUrl(e.target.value)} placeholder="https://hooks.zapier.com/..." />
-              <p className="text-xs text-muted-foreground">RouteFlow will send delivery status updates here</p>
+              <p className="text-xs text-muted-foreground">3BI.AI will send delivery status updates here</p>
             </div>
             <div className="flex gap-2">
               <Button variant="outline" onClick={() => setStep(0)}>Back</Button>
@@ -159,7 +159,7 @@ const CRMSetupWizard = ({ open, onClose, onCreated }: CRMSetupWizardProps) => {
         {step === 2 && (
           <div className="space-y-4">
             <p className="text-sm text-muted-foreground">
-              Use this URL in your Zapier Zap or CRM webhook settings to send data to RouteFlow:
+              Use this URL in your Zapier Zap or CRM webhook settings to send data to 3BI.AI:
             </p>
             <div className="flex gap-2">
               <Input value={inboundUrl} readOnly className="font-mono text-xs" />

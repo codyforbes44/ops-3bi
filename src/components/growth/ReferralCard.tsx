@@ -82,7 +82,7 @@ const ReferralCard = () => {
           <Gift className="h-5 w-5 text-primary" /> Referral Program
         </CardTitle>
         <CardDescription>
-          Earn 5 free optimizations for every friend who joins RouteFlow
+          Earn 5 free optimizations for every friend who joins 3BI.AI
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -115,7 +115,7 @@ const ReferralCard = () => {
 
         {/* Share */}
         <SocialShareButtons
-          text={`I'm saving 10-20% on logistics costs with RouteFlow AI routing! Join using my link and get 5 free optimizations:`}
+          text={`I'm saving 10-20% on logistics costs with 3BI.AI routing! Join using my link and get 5 free optimizations:`}
           url={referralLink}
         />
 

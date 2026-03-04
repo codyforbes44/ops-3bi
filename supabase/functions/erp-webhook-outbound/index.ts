@@ -82,7 +82,7 @@ Deno.serve(async (req) => {
         }
         lastError = `HTTP ${response.status}`;
       } catch (e) {
-        lastError = e.message;
+        lastError = (e instanceof Error ? e.message : "Unknown error");
       }
 
       if (attempt < 2) {
@@ -106,7 +106,7 @@ Deno.serve(async (req) => {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (error) {
-    return new Response(JSON.stringify({ error: error.message }), {
+    return new Response(JSON.stringify({ error: (error instanceof Error ? error.message : "Unknown error") }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });

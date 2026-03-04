@@ -1,4 +1,4 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -18,7 +18,7 @@ const SYSTEM_PROMPT = `You are RouteFlow AI Support, a knowledgeable assistant f
 
 Keep responses concise, helpful, and actionable. Use bullet points for lists. If you don't know something specific about the user's account, suggest they check the relevant page (Dashboard, Fleet, Analytics, etc.) or contact their admin.`;
 
-serve(async (req) => {
+Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {

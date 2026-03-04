@@ -34,6 +34,7 @@ const Dashboard = () => {
   const [maintenanceAlerts, setMaintenanceAlerts] = useState<any[]>([]);
   const [loadingStats, setLoadingStats] = useState(true);
   const [loadingShipments, setLoadingShipments] = useState(true);
+  const [shipmentsError, setShipmentsError] = useState<string | null>(null);
   const [churnPredictions, setChurnPredictions] = useState<any[]>([]);
   const [loadingChurn, setLoadingChurn] = useState(false);
   const [maintenanceOpen, setMaintenanceOpen] = useState(!isMobile);
@@ -68,8 +69,10 @@ const Dashboard = () => {
     };
 
     const fetchRecent = async () => {
-      const { data } = await supabase.from("shipments").select("*").order("created_at", { ascending: false }).limit(5);
-      if (data) setRecentShipments(data);
+      setShipmentsError(null);
+      const { data, error } = await supabase.from("shipments").select("*").order("created_at", { ascending: false }).limit(5);
+      if (error) { setShipmentsError(error.message); }
+      else if (data) { setRecentShipments(data); }
       setLoadingShipments(false);
     };
 
@@ -273,6 +276,8 @@ const Dashboard = () => {
             title="Recent Shipments"
             loading={loadingShipments}
             isEmpty={recentShipments.length === 0}
+            error={shipmentsError}
+            onRetry={() => { setLoadingShipments(true); setShipmentsError(null); supabase.from("shipments").select("*").order("created_at", { ascending: false }).limit(5).then(({ data, error }) => { if (error) setShipmentsError(error.message); else if (data) setRecentShipments(data); setLoadingShipments(false); }); }}
             emptyTitle="No shipments yet"
             emptyDescription="Create your first shipment to get started."
           >

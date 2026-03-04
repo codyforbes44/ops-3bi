@@ -17,12 +17,16 @@ import type { Tables, TablesInsert } from "@/integrations/supabase/types";
 const Drivers = () => {
   const [drivers, setDrivers] = useState<Tables<"drivers">[]>([]);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<Partial<TablesInsert<"drivers">>>({ full_name: "", phone: "", email: "", license_number: "" });
 
   const fetchData = async () => {
-    const { data } = await supabase.from("drivers").select("*").order("created_at", { ascending: false });
-    if (data) setDrivers(data);
+    setLoading(true);
+    setFetchError(null);
+    const { data, error } = await supabase.from("drivers").select("*").order("created_at", { ascending: false });
+    if (error) { setFetchError(error.message); }
+    else if (data) { setDrivers(data); }
     setLoading(false);
   };
 
@@ -70,6 +74,8 @@ const Drivers = () => {
           count={drivers.length}
           loading={loading}
           isEmpty={drivers.length === 0}
+          error={fetchError}
+          onRetry={fetchData}
           emptyTitle="No drivers yet"
           emptyDescription="Add your first driver to start managing assignments."
           emptyActionLabel="Add Driver"

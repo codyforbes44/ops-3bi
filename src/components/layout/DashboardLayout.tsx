@@ -2,9 +2,11 @@ import { SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/s
 import AppSidebar from "./AppSidebar";
 import SupportChat from "@/components/chat/SupportChat";
 import { useEngagementTracking } from "@/hooks/useEngagementTracking";
+import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 
 const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
   useEngagementTracking();
+  useNetworkStatus();
 
   return (
     <SidebarProvider>

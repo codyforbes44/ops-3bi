@@ -19,7 +19,7 @@ const Index = () => {
         <div className="container flex h-14 sm:h-16 items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-2">
             <Truck className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
-            <span className="font-display text-lg sm:text-xl font-bold">RouteFlow</span>
+            <span className="font-display text-lg sm:text-xl font-bold">3BI.AI (Sandbox)</span>
           </div>
           <div className="flex items-center gap-2 sm:gap-3">
             <Button variant="ghost" size="sm" onClick={() => navigate("/auth")}>Sign In</Button>
@@ -95,7 +95,7 @@ const Index = () => {
         <div className="container px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-sm text-muted-foreground">
           <div className="flex items-center gap-2">
             <Truck className="h-4 w-4" />
-            <span>© 2026 RouteFlow</span>
+            <span>© 2026 3BI.AI</span>
           </div>
           <div className="flex items-center gap-1">
             <Shield className="h-4 w-4" />

@@ -58,7 +58,7 @@ const AppSidebar = () => {
           </div>
           {!collapsed && (
             <div>
-              <h2 className="font-display text-lg font-bold text-sidebar-primary-foreground leading-tight">RouteFlow</h2>
+              <h2 className="font-display text-lg font-bold text-sidebar-primary-foreground leading-tight">3BI.AI (Sandbox)</h2>
               <p className="text-xs text-sidebar-foreground/50">Logistics Platform</p>
             </div>
           )}

@@ -41,7 +41,7 @@ const ChatPanel = ({
       <div className="flex items-center justify-between px-4 py-3 border-b bg-primary text-primary-foreground shrink-0">
         <div className="flex items-center gap-2">
           <MessageCircle className="h-5 w-5" />
-          <span className="font-display font-semibold text-sm">RouteFlow Support</span>
+          <span className="font-display font-semibold text-sm">3BI.AI Support</span>
         </div>
         <button onClick={onClose} className="hover:opacity-80 h-10 w-10 flex items-center justify-center">
           <X className="h-4 w-4" />
@@ -53,7 +53,7 @@ const ChatPanel = ({
         {messages.length === 0 && (
           <div className="text-center py-12 text-muted-foreground text-sm">
             <MessageCircle className="h-8 w-8 mx-auto mb-2 opacity-40" />
-            <p>Hi! How can I help you with RouteFlow?</p>
+            <p>Hi! How can I help you with 3BI.AI?</p>
           </div>
         )}
         {messages.map((msg, i) => (

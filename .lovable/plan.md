@@ -1,30 +1,32 @@
 
 
-## Plan: Wire up error state handling in Drivers, Deliveries, Routes, and Dashboard
+## Plan: Fix edge function deploy errors
 
-Apply the same pattern already used in Fleet and Shipments: add `fetchError` state, capture errors in fetch functions, and pass `error`/`onRetry` props to `DataCard`.
+The publish failure is caused by edge function deployment errors. Several functions have issues that can cause deploy failures:
 
-### Changes per file
+### Issue 1: Untyped catch variables
+Four edge functions use `e.message` or `error.message` in catch blocks without type checking. Deno's strict mode treats caught errors as `unknown`, not `Error`, causing compilation failures.
 
-**1. `src/pages/Drivers.tsx`**
-- Add `const [fetchError, setFetchError] = useState<string | null>(null);`
-- Update `fetchData`: set loading true, clear error, destructure `error`, set error or data
-- Add `error={fetchError}` and `onRetry={fetchData}` to `DataCard`
+**Affected files and fixes:**
+- `supabase/functions/crm-webhook-inbound/index.ts` (line 224): Change `e.message` to `(e instanceof Error ? e.message : "Unknown error")`
+- `supabase/functions/crm-webhook-outbound/index.ts` (lines 68, 91): Same fix for `e.message`
+- `supabase/functions/erp-webhook-inbound/index.ts` (line 186): Change `error.message` to `(error instanceof Error ? error.message : "Unknown error")`
+- `supabase/functions/erp-webhook-outbound/index.ts` (lines 85, 109): Same fix for `e.message`
 
-**2. `src/pages/Deliveries.tsx`**
-- Add `const [fetchError, setFetchError] = useState<string | null>(null);`
-- Update `fetchData`: set loading true, clear error, destructure `error`, set error or data
-- Add `error={fetchError}` and `onRetry={fetchData}` to `DataCard`
+### Issue 2: Inconsistent serve API
+Some functions use the deprecated `serve` import from `https://deno.land/std@0.168.0/http/server.ts`, while others use the native `Deno.serve`. This inconsistency can cause deploy issues. Will standardize all functions to use `Deno.serve` (the modern, recommended approach) and remove the unnecessary import.
 
-**3. `src/pages/Routes.tsx`**
-- Add `const [fetchError, setFetchError] = useState<string | null>(null);`
-- Update `fetchRoutes`: set loading true, clear error, destructure `error`, set error or data
-- Add `error={fetchError}` and `onRetry={fetchRoutes}` to `DataCard`
+**Affected files:**
+- `supabase/functions/optimize-route/index.ts`
+- `supabase/functions/analytics-insights/index.ts`
+- `supabase/functions/predict-maintenance/index.ts`
+- `supabase/functions/referral-signup/index.ts`
+- `supabase/functions/support-chat/index.ts`
 
-**4. `src/pages/Dashboard.tsx`**
-- Add `const [shipmentsError, setShipmentsError] = useState<string | null>(null);`
-- Update `fetchRecent`: clear error, destructure `error`, set error or data
-- Add `error={shipmentsError}` and `onRetry` (re-fetch recent shipments) to the Recent Shipments `DataCard`
+These five files import `serve` from deno std; the other five already use `Deno.serve`.
 
-All changes follow the exact same pattern already established in Fleet.tsx and Shipments.tsx.
+### Summary
+- Fix 5 catch blocks with proper error type checking
+- Migrate 5 functions from `serve()` to `Deno.serve()`
+- No functional changes; all request/response logic stays the same
 

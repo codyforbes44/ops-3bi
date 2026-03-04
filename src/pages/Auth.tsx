@@ -61,7 +61,7 @@ const Auth = () => {
         <div>
           <h1 className="font-display text-3xl font-bold text-sidebar-primary-foreground flex items-center gap-3">
             <Truck className="h-8 w-8 text-sidebar-primary" />
-            RouteFlow
+            3BI.AI (Sandbox)
           </h1>
           <p className="mt-2 text-sidebar-foreground/70">AI-Powered Logistics Platform</p>
         </div>
@@ -94,7 +94,7 @@ const Auth = () => {
             </div>
           </div>
         </div>
-        <p className="text-xs text-sidebar-foreground/40">© 2026 RouteFlow. All rights reserved.</p>
+        <p className="text-xs text-sidebar-foreground/40">© 2026 3BI.AI. All rights reserved.</p>
       </div>
 
       {/* Right panel - auth form */}
@@ -103,7 +103,7 @@ const Auth = () => {
           <div className="lg:hidden mb-8 text-center space-y-2">
             <h1 className="font-display text-2xl font-bold text-foreground flex items-center justify-center gap-2">
               <Truck className="h-7 w-7 text-primary" />
-              RouteFlow
+              3BI.AI (Sandbox)
             </h1>
             <button onClick={() => navigate("/")} className="text-sm text-muted-foreground hover:text-foreground transition-colors">← Back to home</button>
           </div>
@@ -142,7 +142,7 @@ const Auth = () => {
               <Card>
                 <CardHeader>
                   <CardTitle className="font-display">Create an account</CardTitle>
-                  <CardDescription>Get started with RouteFlow today</CardDescription>
+                  <CardDescription>Get started with 3BI.AI today</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <form onSubmit={handleSignup} className="space-y-4">

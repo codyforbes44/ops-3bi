@@ -47,7 +47,7 @@ export async function insertGeofence(geofence: {
 }) {
   const { data, error } = await supabase
     .from("geofences")
-    .insert(geofence as Record<string, unknown>)
+    .insert(geofence)
     .select()
     .single();
   if (error) throw error;

@@ -102,6 +102,9 @@ const Auth = () => {
       <div className="flex-1 flex items-center justify-center p-6 lg:p-12">
         <div className="w-full max-w-md">
           <div className="lg:hidden mb-8 text-center space-y-2">
+            <div className="flex justify-end">
+              <ThemeToggle />
+            </div>
             <h1 className="font-display text-2xl font-bold text-foreground flex items-center justify-center gap-2">
               <Truck className="h-7 w-7 text-primary" />
               Logistics Platform

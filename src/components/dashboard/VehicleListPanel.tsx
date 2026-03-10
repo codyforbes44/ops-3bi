@@ -87,7 +87,7 @@ export default function VehicleListPanel({ vehicles, selectedId, onSelect, onOpe
             </p>
           )}
           {moving.map((v) => (
-            <VehicleRow key={v.id} vehicle={v} selected={selectedId === v.id} onSelect={onSelect} />
+            <VehicleRow key={v.id} vehicle={v} selected={selectedId === v.id} onSelect={onSelect} onOpenDetail={onOpenDetail} />
           ))}
 
           {other.length > 0 && (

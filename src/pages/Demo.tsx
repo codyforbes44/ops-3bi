@@ -371,7 +371,7 @@ const Demo = () => {
           transition={{ duration: 0.5 }}
         >
           <h2 className="font-display text-xl sm:text-2xl font-bold">Explore Features</h2>
-          <p className="text-sm text-muted-foreground">Click each tab to see 3BI.AI's core modules in action.</p>
+          <p className="text-sm text-muted-foreground">Click each tab to see the platform's core modules in action.</p>
         </motion.div>
 
         <motion.div

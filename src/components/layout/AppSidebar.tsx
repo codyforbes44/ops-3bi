@@ -20,29 +20,26 @@ import {
 } from "lucide-react";
 
 const AppSidebar = () => {
-  const { user, profile, roles, signOut } = useAuth();
+  const { user, profile, roles, signOut, isDemoMode } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const { state } = useSidebar();
   const collapsed = state === "collapsed";
 
-  const isAdmin = roles.includes("admin");
-  const isDispatcher = roles.includes("dispatcher");
-
   const navItems = [
-    { label: "Dashboard", icon: LayoutDashboard, path: "/dashboard", show: true },
-    { label: "Shipments", icon: Package, path: "/shipments", show: isAdmin || isDispatcher },
-    { label: "Routes", icon: Route, path: "/routes", show: isAdmin || isDispatcher },
-    { label: "Fleet", icon: Truck, path: "/fleet", show: isAdmin || isDispatcher },
-    { label: "Drivers", icon: Users, path: "/drivers", show: isAdmin || isDispatcher },
-    { label: "Deliveries", icon: Map, path: "/deliveries", show: true },
-    { label: "CRM", icon: Link2, path: "/crm", show: isAdmin || isDispatcher },
-    { label: "ERP", icon: Boxes, path: "/erp", show: isAdmin || isDispatcher },
-    { label: "Analytics", icon: BarChart3, path: "/analytics", show: isAdmin },
-    { label: "Settings", icon: Settings, path: "/settings", show: isAdmin },
+    { label: "Dashboard", icon: LayoutDashboard, path: "/dashboard" },
+    { label: "Shipments", icon: Package, path: "/shipments" },
+    { label: "Routes", icon: Route, path: "/routes" },
+    { label: "Fleet", icon: Truck, path: "/fleet" },
+    { label: "Drivers", icon: Users, path: "/drivers" },
+    { label: "Deliveries", icon: Map, path: "/deliveries" },
+    { label: "CRM", icon: Link2, path: "/crm" },
+    { label: "ERP", icon: Boxes, path: "/erp" },
+    { label: "Analytics", icon: BarChart3, path: "/analytics" },
+    { label: "Settings", icon: Settings, path: "/settings" },
   ];
 
-  const initials = (profile?.full_name || user?.email || "U")
+  const initials = (profile?.full_name || user?.email || "Demo")
     .split(" ")
     .map((w) => w[0])
     .join("")
@@ -70,7 +67,7 @@ const AppSidebar = () => {
           <SidebarGroupLabel>Navigation</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {navItems.filter((i) => i.show).map((item) => (
+              {navItems.map((item) => (
                 <SidebarMenuItem key={item.path}>
                   <SidebarMenuButton
                     isActive={location.pathname === item.path}
@@ -101,13 +98,15 @@ const AppSidebar = () => {
           </Avatar>
           {!collapsed && (
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-sidebar-primary-foreground truncate">{profile?.full_name || "User"}</p>
-              <p className="text-xs text-sidebar-foreground/50 capitalize">{roles[0] || "member"}</p>
+              <p className="text-sm font-medium text-sidebar-primary-foreground truncate">{profile?.full_name || "Demo User"}</p>
+              <p className="text-xs text-sidebar-foreground/50 capitalize">{isDemoMode ? "demo" : roles[0] || "member"}</p>
             </div>
           )}
-          <button onClick={() => { signOut(); navigate("/auth"); }} className="text-sidebar-foreground/50 hover:text-sidebar-foreground transition-colors shrink-0">
-            <LogOut className="h-4 w-4" />
-          </button>
+          {!isDemoMode && (
+            <button onClick={() => { signOut(); navigate("/auth"); }} className="text-sidebar-foreground/50 hover:text-sidebar-foreground transition-colors shrink-0">
+              <LogOut className="h-4 w-4" />
+            </button>
+          )}
         </div>
       </SidebarFooter>
     </Sidebar>

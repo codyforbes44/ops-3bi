@@ -13,9 +13,14 @@ interface AuthContextType {
   isLoading: boolean;
   hasRole: (role: AppRole) => boolean;
   signOut: () => Promise<void>;
+  isDemoMode: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+// Demo defaults when no user is logged in
+const DEMO_ROLES: AppRole[] = ["admin", "dispatcher", "driver"];
+const DEMO_PROFILE = { full_name: "Demo User", company: "3BI.AI", phone: null, avatar_url: null };
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [session, setSession] = useState<Session | null>(null);
@@ -23,6 +28,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [profile, setProfile] = useState<AuthContextType["profile"]>(null);
   const [roles, setRoles] = useState<AppRole[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+
+  const isDemoMode = !session;
 
   const fetchUserData = async (userId: string) => {
     const [profileRes, rolesRes] = await Promise.all([
@@ -56,11 +63,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => subscription.unsubscribe();
   }, []);
 
-  const hasRole = (role: AppRole) => roles.includes(role);
+  // In demo mode, grant all roles
+  const effectiveRoles = isDemoMode ? DEMO_ROLES : roles;
+  const effectiveProfile = isDemoMode ? DEMO_PROFILE : profile;
+
+  const hasRole = (role: AppRole) => effectiveRoles.includes(role);
   const signOut = async () => { await supabase.auth.signOut(); };
 
   return (
-    <AuthContext.Provider value={{ session, user, profile, roles, isLoading, hasRole, signOut }}>
+    <AuthContext.Provider value={{ session, user, profile: effectiveProfile, roles: effectiveRoles, isLoading, hasRole, signOut, isDemoMode }}>
       {children}
     </AuthContext.Provider>
   );

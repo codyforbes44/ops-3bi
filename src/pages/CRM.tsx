@@ -3,7 +3,6 @@ import DashboardLayout from "@/components/layout/DashboardLayout";
 import PageHeader from "@/components/layout/PageHeader";
 import { ResponsiveTable, Column } from "@/components/ui/responsive-table";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -13,20 +12,18 @@ import CRMConnectionCard from "@/components/crm/CRMConnectionCard";
 import CRMSyncLogs from "@/components/crm/CRMSyncLogs";
 
 const CRM = () => {
-  const { user } = useAuth();
   const [connections, setConnections] = useState<any[]>([]);
   const [contacts, setContacts] = useState<any[]>([]);
   const [orders, setOrders] = useState<any[]>([]);
   const [wizardOpen, setWizardOpen] = useState(false);
 
   const fetchAll = () => {
-    if (!user) return;
     supabase.from("crm_connections").select("*").order("created_at", { ascending: false }).then(({ data }) => { if (data) setConnections(data); });
     supabase.from("crm_contacts").select("*").order("synced_at", { ascending: false }).limit(20).then(({ data }) => { if (data) setContacts(data); });
     supabase.from("crm_orders").select("*").order("synced_at", { ascending: false }).limit(20).then(({ data }) => { if (data) setOrders(data); });
   };
 
-  useEffect(() => { fetchAll(); }, [user]);
+  useEffect(() => { fetchAll(); }, []);
 
   const contactColumns: Column<any>[] = [
     { header: "Name", cell: (c) => <span className="font-medium">{c.name}</span> },

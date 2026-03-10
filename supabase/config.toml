@@ -29,3 +29,6 @@ verify_jwt = false
 
 [functions.erp-webhook-outbound]
 verify_jwt = false
+
+[functions.simulate-gps]
+verify_jwt = false

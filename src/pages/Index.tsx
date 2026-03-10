@@ -23,7 +23,7 @@ const Index = () => {
           </div>
           <div className="flex items-center gap-2 sm:gap-3">
             <Button variant="ghost" size="sm" onClick={() => navigate("/auth")}>Sign In</Button>
-            <Button size="sm" onClick={() => navigate("/auth")}>Get Started</Button>
+            <Button size="sm" onClick={() => navigate("/dashboard")}>Go to Dashboard</Button>
           </div>
         </div>
       </header>

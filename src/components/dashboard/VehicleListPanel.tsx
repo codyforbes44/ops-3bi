@@ -177,6 +177,17 @@ function VehicleRow({
                   <TooltipContent side="right" className="text-xs">Maintenance overdue (&gt;90 days)</TooltipContent>
                 </Tooltip>
               )}
+              {alerts.maintenanceSoon && !alerts.overdueMaintenance && (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span className="inline-flex items-center gap-0.5 text-[9px] font-medium text-primary bg-primary/10 rounded px-1 py-px">
+                      <Wrench className="h-2.5 w-2.5" />
+                      Soon
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent side="right" className="text-xs">Maintenance due within 7 days</TooltipContent>
+                </Tooltip>
+              )}
             </div>
           )}
         </div>

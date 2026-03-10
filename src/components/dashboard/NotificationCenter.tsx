@@ -1,5 +1,5 @@
 import { useState, useMemo, useRef, useEffect } from "react";
-import { Bell, Wrench, AlertTriangle, Clock, ShieldAlert, X } from "lucide-react";
+import { Bell, Wrench, AlertTriangle, Clock, ShieldAlert, X, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
@@ -8,7 +8,7 @@ import { motion, AnimatePresence } from "framer-motion";
 
 interface Notification {
   id: string;
-  type: "maintenance" | "hos" | "delay" | "geofence";
+  type: "maintenance" | "hos" | "delay" | "geofence" | "anomaly";
   title: string;
   message: string;
   time: string;
@@ -20,6 +20,7 @@ const iconMap = {
   hos: Clock,
   delay: AlertTriangle,
   geofence: ShieldAlert,
+  anomaly: Zap,
 };
 
 const colorMap = {
@@ -27,6 +28,7 @@ const colorMap = {
   hos: "text-info",
   delay: "text-destructive",
   geofence: "text-destructive",
+  anomaly: "text-primary",
 };
 
 const mockNotifications: Notification[] = [
@@ -36,6 +38,9 @@ const mockNotifications: Notification[] = [
   { id: "4", type: "hos", title: "HOS Warning", message: "Driver J. Smith — 30 min driving time remaining", time: "1h ago", read: true },
   { id: "5", type: "maintenance", title: "Tire Pressure Low", message: "Van #1 — rear left tire at 28 PSI", time: "2h ago", read: true },
   { id: "6", type: "delay", title: "Late Pickup", message: "Route R-14 pickup window missed by 15 min", time: "3h ago", read: true },
+  { id: "7", type: "anomaly", title: "Unusual Fuel Consumption", message: "Van #5 consumed 40% more fuel than average on last route", time: "1h ago", read: false },
+  { id: "8", type: "anomaly", title: "After-Hours Movement", message: "Truck #2 detected moving at 11:45 PM outside scheduled hours", time: "4h ago", read: false },
+  { id: "9", type: "anomaly", title: "Route Deviation", message: "Van #3 deviated 8km from planned route near Industrial Park", time: "2h ago", read: true },
 ];
 
 const NotificationCenter = () => {

@@ -10,6 +10,7 @@ import ActivityFeed from "@/components/dashboard/ActivityFeed";
 import AnalyticsCharts from "@/components/dashboard/AnalyticsCharts";
 import AIInsightsPanel from "@/components/dashboard/AIInsightsPanel";
 import QuickActionsBar from "@/components/dashboard/QuickActionsBar";
+import DemandForecastChart from "@/components/dashboard/DemandForecastChart";
 import StatusBadge from "@/components/dashboard/StatusBadge";
 import { ResponsiveTable, Column } from "@/components/ui/responsive-table";
 import { DataCard } from "@/components/ui/data-card";
@@ -51,6 +52,9 @@ const Dashboard = () => {
           <FleetHealthGauge vehicles={vehicles} />
           <HeroKPICards />
         </div>
+
+        {/* AI Demand Forecast */}
+        <DemandForecastChart />
 
         {/* Map + Activity Feed */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">

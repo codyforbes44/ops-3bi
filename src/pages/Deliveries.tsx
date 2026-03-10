@@ -16,6 +16,11 @@ import { format } from "date-fns";
 import { motion } from "framer-motion";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import type { Delivery } from "@/types";
+import DeliveryTracker from "@/components/delivery/DeliveryTracker";
+import ProofOfDelivery from "@/components/delivery/ProofOfDelivery";
+import DeliveryRating from "@/components/delivery/DeliveryRating";
+import BarcodeScanner from "@/components/delivery/BarcodeScanner";
+import FailedDeliveryModal from "@/components/delivery/FailedDeliveryModal";
 
 const container = { hidden: { opacity: 0 }, show: { opacity: 1, transition: { staggerChildren: 0.05 } } };
 const item = { hidden: { opacity: 0, y: 12 }, show: { opacity: 1, y: 0 } };
@@ -33,11 +38,7 @@ const failedReasons = [
 const columns: Column<Delivery>[] = [
   { header: "ID", cell: (d) => <span className="font-mono text-xs">{d.id.slice(0, 8)}</span> },
   { header: "Status", cell: (d) => <StatusBadge status={d.status} /> },
-  { header: "Progress", cell: (d) => (
-    <div className="w-20">
-      <Progress value={statusProgress[d.status] ?? 0} className="h-1.5" />
-    </div>
-  )},
+  { header: "Progress", cell: (d) => <div className="w-20"><Progress value={statusProgress[d.status] ?? 0} className="h-1.5" /></div> },
   { header: "Picked Up", cell: (d) => d.picked_up_at ? format(new Date(d.picked_up_at), "MMM d, HH:mm") : "—" },
   { header: "Delivered", cell: (d) => d.delivered_at ? format(new Date(d.delivered_at), "MMM d, HH:mm") : "—" },
   { header: "Recipient", cell: (d) => d.recipient_name || "—" },
@@ -56,6 +57,8 @@ const Deliveries = () => {
   const [filterStatus, setFilterStatus] = useState("all");
   const [viewMode, setViewMode] = useState<"list" | "calendar">("list");
   const [selectedDelivery, setSelectedDelivery] = useState<Delivery | null>(null);
+  const [failedModalOpen, setFailedModalOpen] = useState(false);
+  const [failedDeliveryId, setFailedDeliveryId] = useState<string>("");
 
   const filtered = useMemo(() => {
     return deliveries.filter((d) => {
@@ -70,20 +73,12 @@ const Deliveries = () => {
     const delivered = deliveries.filter((d) => d.status === "delivered").length;
     const failed = deliveries.filter((d) => d.status === "failed").length;
     const inTransit = deliveries.filter((d) => d.status === "in_transit").length;
-    return {
-      total, delivered, failed, inTransit,
-      successRate: total > 0 ? Math.round((delivered / total) * 100) : 0,
-    };
+    return { total, delivered, failed, inTransit, successRate: total > 0 ? Math.round((delivered / total) * 100) : 0 };
   }, [deliveries]);
 
-  // Calendar: group by date
   const calendarDays = useMemo(() => {
     const map: Record<string, Delivery[]> = {};
-    deliveries.forEach((d) => {
-      const day = format(new Date(d.created_at), "yyyy-MM-dd");
-      if (!map[day]) map[day] = [];
-      map[day].push(d);
-    });
+    deliveries.forEach((d) => { const day = format(new Date(d.created_at), "yyyy-MM-dd"); if (!map[day]) map[day] = []; map[day].push(d); });
     return Object.entries(map).sort(([a], [b]) => b.localeCompare(a)).slice(0, 14);
   }, [deliveries]);
 
@@ -92,12 +87,15 @@ const Deliveries = () => {
       <div className="space-y-5 sm:space-y-6">
         <PageHeader title="Deliveries" subtitle="Track and manage all deliveries" />
 
+        {/* Barcode Scanner */}
+        <BarcodeScanner />
+
         {/* KPI Cards */}
         <motion.div variants={container} initial="hidden" animate="show" className="grid grid-cols-2 lg:grid-cols-5 gap-3">
           {[
             { label: "Total", value: stats.total, icon: Package, color: "text-primary" },
-            { label: "Delivered", value: stats.delivered, icon: CheckCircle2, color: "text-emerald-500" },
-            { label: "In Transit", value: stats.inTransit, icon: Truck, color: "text-blue-500" },
+            { label: "Delivered", value: stats.delivered, icon: CheckCircle2, color: "text-success" },
+            { label: "In Transit", value: stats.inTransit, icon: Truck, color: "text-info" },
             { label: "Failed", value: stats.failed, icon: XCircle, color: "text-destructive" },
             { label: "Success Rate", value: `${stats.successRate}%`, icon: TrendingUp, color: "text-primary" },
           ].map((s) => (
@@ -116,6 +114,13 @@ const Deliveries = () => {
             </motion.div>
           ))}
         </motion.div>
+
+        {/* Delivery Tracker + POD + Rating */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <DeliveryTracker />
+          <ProofOfDelivery />
+          <DeliveryRating />
+        </div>
 
         {/* Filter + View Toggle */}
         <Card className="border-border/50">
@@ -139,11 +144,13 @@ const Deliveries = () => {
               <Button variant={viewMode === "list" ? "default" : "ghost"} size="sm" className="rounded-none" onClick={() => setViewMode("list")}><List className="h-4 w-4" /></Button>
               <Button variant={viewMode === "calendar" ? "default" : "ghost"} size="sm" className="rounded-none" onClick={() => setViewMode("calendar")}><CalendarDays className="h-4 w-4" /></Button>
             </div>
+            <Button variant="outline" size="sm" onClick={() => { setFailedDeliveryId("demo-123"); setFailedModalOpen(true); }}>
+              <XCircle className="h-4 w-4 mr-1" /> Report Failed
+            </Button>
           </CardContent>
         </Card>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          {/* Main Content */}
           <div className="lg:col-span-2">
             {viewMode === "list" ? (
               <Card className="border-border/50">
@@ -152,8 +159,7 @@ const Deliveries = () => {
                   {isLoading ? <p className="text-muted-foreground text-sm">Loading...</p> :
                     error ? <p className="text-destructive text-sm">{error.message} <Button variant="link" size="sm" onClick={() => refetch()}>Retry</Button></p> :
                     filtered.length === 0 ? <p className="text-muted-foreground text-sm py-8 text-center">No deliveries found</p> :
-                    <ResponsiveTable data={filtered} columns={columns} keyExtractor={(d) => d.id} />
-                  }
+                    <ResponsiveTable data={filtered} columns={columns} keyExtractor={(d) => d.id} />}
                 </CardContent>
               </Card>
             ) : (
@@ -167,7 +173,7 @@ const Deliveries = () => {
                         <div className="space-y-1.5">
                           {dels.map((d) => (
                             <div key={d.id} className="flex items-center gap-3 p-2 rounded-md border border-border/50 bg-card/60 cursor-pointer hover:border-primary/40 transition-colors" onClick={() => setSelectedDelivery(d)}>
-                              <div className={`w-2 h-2 rounded-full ${d.status === "delivered" ? "bg-emerald-500" : d.status === "failed" ? "bg-destructive" : d.status === "in_transit" ? "bg-blue-500" : "bg-amber-500"}`} />
+                              <div className={`w-2 h-2 rounded-full ${d.status === "delivered" ? "bg-success" : d.status === "failed" ? "bg-destructive" : d.status === "in_transit" ? "bg-info" : "bg-warning"}`} />
                               <span className="font-mono text-xs">{d.id.slice(0, 8)}</span>
                               <span className="text-sm flex-1 truncate">{d.recipient_name || "Unknown"}</span>
                               <StatusBadge status={d.status} />
@@ -175,8 +181,7 @@ const Deliveries = () => {
                           ))}
                         </div>
                       </div>
-                    ))
-                  }
+                    ))}
                 </CardContent>
               </Card>
             )}
@@ -227,6 +232,9 @@ const Deliveries = () => {
           </div>
         </div>
 
+        {/* Failed Delivery Modal */}
+        <FailedDeliveryModal open={failedModalOpen} onOpenChange={setFailedModalOpen} deliveryId={failedDeliveryId} />
+
         {/* Delivery Detail Modal */}
         <AdaptiveDialog open={!!selectedDelivery} onOpenChange={(o) => !o && setSelectedDelivery(null)} title="Delivery Details" className="max-w-lg">
           {selectedDelivery && (
@@ -235,48 +243,19 @@ const Deliveries = () => {
                 <span className="font-mono text-sm">{selectedDelivery.id.slice(0, 12)}...</span>
                 <StatusBadge status={selectedDelivery.status} />
               </div>
-
-              {/* Progress Bar */}
               <div>
                 <p className="text-sm font-medium mb-2">Delivery Progress</p>
                 <Progress value={statusProgress[selectedDelivery.status] ?? 0} className="h-2" />
                 <p className="text-xs text-muted-foreground mt-1 capitalize">{selectedDelivery.status.replace("_", " ")}</p>
               </div>
-
               <div className="grid grid-cols-2 gap-3 text-sm">
                 <div><span className="text-muted-foreground">Recipient</span><p className="font-medium mt-0.5">{selectedDelivery.recipient_name || "—"}</p></div>
                 <div><span className="text-muted-foreground">Created</span><p className="font-medium mt-0.5">{format(new Date(selectedDelivery.created_at), "MMM d, yyyy")}</p></div>
-                <div><span className="text-muted-foreground">Picked Up</span><p className="font-medium mt-0.5">{selectedDelivery.picked_up_at ? format(new Date(selectedDelivery.picked_up_at), "MMM d, HH:mm") : "—"}</p></div>
-                <div><span className="text-muted-foreground">Delivered</span><p className="font-medium mt-0.5">{selectedDelivery.delivered_at ? format(new Date(selectedDelivery.delivered_at), "MMM d, HH:mm") : "—"}</p></div>
               </div>
-
-              {/* Proof Placeholders */}
-              <div className="space-y-3">
-                <div className="flex items-center gap-3 p-3 rounded-md border border-border/50 bg-muted/30">
-                  <PenTool className="h-5 w-5 text-muted-foreground" />
-                  <div>
-                    <p className="text-sm font-medium">Signature</p>
-                    <p className="text-xs text-muted-foreground">{selectedDelivery.signature_url ? "Captured" : "Not yet captured"}</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3 p-3 rounded-md border border-border/50 bg-muted/30">
-                  <Image className="h-5 w-5 text-muted-foreground" />
-                  <div>
-                    <p className="text-sm font-medium">Photo Proof</p>
-                    <p className="text-xs text-muted-foreground">{selectedDelivery.proof_of_delivery_url ? "Uploaded" : "Not uploaded"}</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3 p-3 rounded-md border border-border/50 bg-muted/30">
-                  <Star className="h-5 w-5 text-muted-foreground" />
-                  <div>
-                    <p className="text-sm font-medium">Customer Rating</p>
-                    <p className="text-xs text-muted-foreground">Pending</p>
-                  </div>
-                </div>
-              </div>
-
               <div className="flex gap-2">
-                <Button variant="outline" className="flex-1"><RefreshCw className="h-4 w-4 mr-1" /> Re-schedule</Button>
+                <Button variant="outline" className="flex-1" onClick={() => { setFailedDeliveryId(selectedDelivery.id); setFailedModalOpen(true); setSelectedDelivery(null); }}>
+                  <XCircle className="h-4 w-4 mr-1" /> Report Failed
+                </Button>
                 <Button variant="outline" className="flex-1"><UserPlus className="h-4 w-4 mr-1" /> Re-assign</Button>
               </div>
             </div>

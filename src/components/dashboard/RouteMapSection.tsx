@@ -5,13 +5,17 @@ import "mapbox-gl/dist/mapbox-gl.css";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, Navigation, Truck, PanelRightOpen, PanelRightClose } from "lucide-react";
+import { Search, Navigation, Truck, PanelRightOpen, PanelRightClose, Shield } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { MAPBOX_TOKEN } from "@/lib/mapbox";
 import { useVehicleTracking, type TrackedVehicle } from "@/hooks/useVehicleTracking";
 import { useMapboxStyle } from "@/hooks/useMapboxTheme";
+import { useGeofences } from "@/hooks/useGeofences";
+import { isInsideCircle, insertViolation } from "@/lib/api/geofences";
+import { toast } from "@/hooks/use-toast";
 import VehicleListPanel from "./VehicleListPanel";
+import GeofencePanel from "./GeofencePanel";
 
 interface DeliveryPin {
   id: string;

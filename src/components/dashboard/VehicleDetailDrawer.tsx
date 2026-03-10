@@ -43,10 +43,14 @@ function MetricRow({ icon: Icon, label, value, alert }: { icon: React.ElementTyp
 
 export default function VehicleDetailDrawer({ vehicle, open, onClose, trailPoints = [] }: VehicleDetailDrawerProps) {
   const [saving, setSaving] = useState(false);
+  const [assigningDriver, setAssigningDriver] = useState(false);
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
   const [datePickerOpen, setDatePickerOpen] = useState(false);
+  const { data: drivers = [] } = useDrivers();
 
   if (!vehicle) return null;
+
+  const assignedDriverId = drivers.find((d) => d.vehicle_id === vehicle.id)?.id ?? null;
 
   const cfg = statusConfig[vehicle.status];
   const StatusIcon = cfg.icon;

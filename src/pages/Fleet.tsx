@@ -27,6 +27,7 @@ import type { Vehicle, VehicleInsert, MaintenancePrediction } from "@/types";
 import React from "react";
 import { cn } from "@/lib/utils";
 import MaintenanceCalendar from "@/components/fleet/MaintenanceCalendar";
+import { useDistanceUnit } from "@/hooks/useDistanceUnit";
 
 const INITIAL_FORM: Partial<VehicleInsert> = { name: "", license_plate: "", type: "van", capacity_kg: 1000, fuel_type: "diesel", make: "", model: "" };
 const statusFilters = ["all", "available", "en_route", "maintenance", "offline"] as const;
@@ -40,7 +41,7 @@ const statusIndicator = {
 
 const fuelLevel = () => Math.round(30 + Math.random() * 70); // mock
 
-const columns: Column<Vehicle>[] = [
+const makeColumns = (formatDistanceShort: (km: number | null | undefined) => string): Column<Vehicle>[] => [
   { header: "Vehicle", cell: (v) => (
     <div className="flex items-center gap-2">
       <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
@@ -55,7 +56,7 @@ const columns: Column<Vehicle>[] = [
   { header: "Plate", cell: (v) => <span className="font-mono text-sm">{v.license_plate}</span> },
   { header: "Type", cell: (v) => <span className="capitalize text-sm">{v.type}</span> },
   { header: "Capacity", cell: (v) => <span className="text-sm">{v.capacity_kg} kg</span> },
-  { header: "Mileage", cell: (v) => <span className="text-sm">{v.mileage_km ? `${v.mileage_km} km` : "—"}</span> },
+  { header: "Mileage", cell: (v) => <span className="text-sm">{formatDistanceShort(v.mileage_km ? Number(v.mileage_km) : null)}</span> },
   { header: "Status", cell: (v) => <StatusBadge status={v.status} /> },
 ];
 
@@ -80,6 +81,8 @@ const Fleet = () => {
   const { data: vehicles = [], isLoading, error, refetch } = useVehicles();
   const addVehicle = useAddVehicle();
   const predictMaintenance = usePredictMaintenance();
+  const { formatDistanceShort } = useDistanceUnit();
+  const columns = useMemo(() => makeColumns(formatDistanceShort), [formatDistanceShort]);
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<Partial<VehicleInsert>>(INITIAL_FORM);
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
@@ -261,7 +264,7 @@ const Fleet = () => {
                         </div>
                         <div className="flex items-center justify-between text-xs text-muted-foreground">
                           <span className="font-mono">{v.license_plate}</span>
-                          <span>{v.mileage_km ? `${v.mileage_km} km` : "—"}</span>
+                          <span>{formatDistanceShort(v.mileage_km ? Number(v.mileage_km) : null)}</span>
                         </div>
                         {/* Fuel bar */}
                         <div className="space-y-1">

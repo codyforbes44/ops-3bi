@@ -3,6 +3,7 @@ import { Truck, Navigation, Pause, StopCircle, Fuel, Gauge, Wrench, AlertTriangl
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import { Progress } from "@/components/ui/progress";
+import { useDistanceUnit } from "@/hooks/useDistanceUnit";
 import type { TrackedVehicle } from "@/hooks/useVehicleTracking";
 
 interface VehicleListPanelProps {
@@ -31,6 +32,7 @@ function getAlerts(v: TrackedVehicle): { lowFuel: boolean; overdueMaintenance: b
 }
 
 export default function VehicleListPanel({ vehicles, selectedId, onSelect, onOpenDetail }: VehicleListPanelProps) {
+  const { formatDistanceShort, formatSpeed } = useDistanceUnit();
   const moving = vehicles.filter((v) => v.status === "moving");
   const other = vehicles.filter((v) => v.status !== "moving");
   const selected = selectedId ? vehicles.find((v) => v.id === selectedId) : null;
@@ -69,7 +71,7 @@ export default function VehicleListPanel({ vehicles, selectedId, onSelect, onOpe
           <div className="flex gap-3 text-[9px] text-muted-foreground">
             <span className="flex items-center gap-0.5">
               <Gauge className="h-2.5 w-2.5" />
-              {selected.mileage_km != null ? `${(selected.mileage_km / 1000).toFixed(1)}k km` : "—"}
+              {formatDistanceShort(selected.mileage_km)}
             </span>
             <span className="flex items-center gap-0.5">
               <Wrench className="h-2.5 w-2.5" />
@@ -117,6 +119,7 @@ function VehicleRow({
   onSelect: (id: string) => void;
   onOpenDetail?: (id: string) => void;
 }) {
+  const { formatSpeed, formatDistanceShort } = useDistanceUnit();
   const cfg = statusConfig[vehicle.status];
   const alerts = getAlerts(vehicle);
   const hasAlert = alerts.lowFuel || alerts.overdueMaintenance || alerts.maintenanceSoon;
@@ -198,7 +201,7 @@ function VehicleRow({
             <span className={cn("text-[10px] font-medium", cfg.textClass)}>{cfg.label}</span>
           </div>
           {vehicle.speed_kmh > 0 && (
-            <span className="text-[10px] text-muted-foreground">{Math.round(vehicle.speed_kmh)} km/h</span>
+            <span className="text-[10px] text-muted-foreground">{formatSpeed(vehicle.speed_kmh)}</span>
           )}
           {onOpenDetail && selected && (
             <button

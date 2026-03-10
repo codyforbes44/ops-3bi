@@ -21,6 +21,7 @@ import { useDrivers } from "@/hooks/useDrivers";
 import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/queryKeys";
 import { VEHICLE_TYPES } from "@/lib/constants";
+import { useDistanceUnit } from "@/hooks/useDistanceUnit";
 import type { TrackedVehicle } from "@/hooks/useVehicleTracking";
 
 interface VehicleDetailDrawerProps {
@@ -56,6 +57,7 @@ export default function VehicleDetailDrawer({ vehicle, open, onClose, trailPoint
   const [savingEdit, setSavingEdit] = useState(false);
   const { data: drivers = [] } = useDrivers();
   const queryClient = useQueryClient();
+  const { formatSpeed, formatDistanceShort } = useDistanceUnit();
 
   // Reset edit state when vehicle changes
   useEffect(() => {
@@ -246,7 +248,7 @@ export default function VehicleDetailDrawer({ vehicle, open, onClose, trailPoint
                 Live Metrics
               </h3>
               <div className="rounded-lg border border-border/50 divide-y divide-border/50">
-                <MetricRow icon={Navigation} label="Speed" value={vehicle.speed_kmh > 0 ? `${Math.round(vehicle.speed_kmh)} km/h` : "Stationary"} />
+                <MetricRow icon={Navigation} label="Speed" value={formatSpeed(vehicle.speed_kmh)} />
                 <MetricRow icon={Compass} label="Heading" value={`${Math.round(vehicle.heading)}°`} />
                 <MetricRow icon={MapPin} label="Position" value={<span className="font-mono text-xs">{vehicle.lat.toFixed(5)}, {vehicle.lng.toFixed(5)}</span>} />
               </div>

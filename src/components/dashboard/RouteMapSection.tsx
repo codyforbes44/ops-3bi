@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { MAPBOX_TOKEN } from "@/lib/mapbox";
 import { useVehicleTracking, type TrackedVehicle } from "@/hooks/useVehicleTracking";
+import { useDistanceUnit } from "@/hooks/useDistanceUnit";
 import { useMapboxStyle } from "@/hooks/useMapboxTheme";
 import { useGeofences } from "@/hooks/useGeofences";
 import { isInsideCircle, insertViolation } from "@/lib/api/geofences";
@@ -74,6 +75,7 @@ const RouteMapSection = () => {
   const mapStyle = useMapboxStyle();
   const vehicles = useVehicleTracking(true);
   const { data: geofences = [], refetch: refetchGeofences } = useGeofences();
+  const { formatSpeed: fmtSpeed, formatDistanceShort: fmtDist } = useDistanceUnit();
 
   // Handle vehicle selection — fly to it and open popup
   const handleSelectVehicle = useCallback((id: string) => {
@@ -253,7 +255,7 @@ const RouteMapSection = () => {
         // Update popup content
         const popup = existing.getPopup();
         if (popup) {
-          popup.setHTML(vehiclePopupHtml(v));
+          popup.setHTML(vehiclePopupHtml(v, fmtSpeed, fmtDist));
         }
       } else {
         // Create new vehicle marker
@@ -293,7 +295,7 @@ const RouteMapSection = () => {
           offset: 14,
           closeButton: false,
           className: "mapbox-vehicle-popup",
-        }).setHTML(vehiclePopupHtml(v));
+        }).setHTML(vehiclePopupHtml(v, fmtSpeed, fmtDist));
 
         const marker = new mapboxgl.Marker(el)
           .setLngLat([v.lng, v.lat])
@@ -310,7 +312,7 @@ const RouteMapSection = () => {
         vehicleMarkersRef.current.set(v.id, marker);
       }
     });
-  }, [vehicles]);
+  }, [vehicles, fmtSpeed, fmtDist]);
 
   // Vehicle trail rendering
   const TRAIL_MAX_POINTS = 80;
@@ -676,12 +678,13 @@ const RouteMapSection = () => {
   );
 };
 
-function vehiclePopupHtml(v: TrackedVehicle): string {
+function vehiclePopupHtml(v: TrackedVehicle, fmtSpeed?: (kmh: number | null | undefined) => string, fmtDist?: (km: number | null | undefined) => string): string {
   const statusColor = v.status === "moving" ? "#3b82f6" : v.status === "idle" ? "#f59e0b" : "#6b7280";
   const statusLabel = v.status === "moving" ? "In Transit" : v.status === "idle" ? "Idle" : "Stopped";
   const fuelColor = v.fuel_level != null && v.fuel_level < 30 ? "#ef4444" : v.fuel_level != null && v.fuel_level < 60 ? "#f59e0b" : "#22c55e";
   const fuelWidth = v.fuel_level != null ? Math.round(v.fuel_level) : 0;
-  const mileage = v.mileage_km != null ? `${(v.mileage_km / 1000).toFixed(1)}k km` : "—";
+  const mileage = fmtDist ? fmtDist(v.mileage_km) : (v.mileage_km != null ? `${(v.mileage_km / 1000).toFixed(1)}k km` : "—");
+  const speedText = fmtSpeed ? fmtSpeed(v.speed_kmh) : (v.speed_kmh > 0 ? `${Math.round(v.speed_kmh)} km/h` : "");
   const maintenance = v.last_maintenance_date
     ? new Date(v.last_maintenance_date).toLocaleDateString("en-US", { month: "short", day: "numeric" })
     : "—";
@@ -692,7 +695,7 @@ function vehiclePopupHtml(v: TrackedVehicle): string {
     <div style="display:flex;align-items:center;gap:4px;margin-top:4px;">
       <span style="width:6px;height:6px;border-radius:50%;background:${statusColor};display:inline-block;"></span>
       <span style="font-size:11px;color:#666;">${statusLabel}</span>
-      ${v.speed_kmh > 0 ? `<span style="font-size:11px;color:#666;margin-left:4px;">${Math.round(v.speed_kmh)} km/h</span>` : ""}
+      ${speedText && speedText !== "Stationary" ? `<span style="font-size:11px;color:#666;margin-left:4px;">${speedText}</span>` : ""}
     </div>
     <div style="margin-top:6px;border-top:1px solid #e5e7eb;padding-top:6px;">
       <div style="display:flex;align-items:center;gap:4px;margin-bottom:4px;">

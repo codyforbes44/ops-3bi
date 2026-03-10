@@ -17,7 +17,9 @@ import { User, Bell, Link2, CreditCard, Shield, Key, Copy, Trash2, Plus, Check, 
 import ThemeToggle from "@/components/ThemeToggle";
 import ReferralCard from "@/components/growth/ReferralCard";
 import { useUserSettings, useSaveProfile, useSaveSettings, useAuditLogs } from "@/hooks/useSettings";
+import { useDistanceUnit } from "@/hooks/useDistanceUnit";
 import { motion } from "framer-motion";
+import { cn } from "@/lib/utils";
 import type { AuditLog } from "@/types";
 
 const container = { hidden: { opacity: 0 }, show: { opacity: 1, transition: { staggerChildren: 0.05 } } };
@@ -55,6 +57,7 @@ const Settings = () => {
   const [mapsApiKey, setMapsApiKey] = useState("");
   const [webhookUrl, setWebhookUrl] = useState("");
   const [timezone, setTimezone] = useState("America/New_York");
+  const { unit: distanceUnit, setUnit: setDistanceUnit } = useDistanceUnit();
 
   useEffect(() => {
     settings.forEach((s) => {
@@ -153,15 +156,26 @@ const Settings = () => {
               <motion.div variants={item}>
                 <Card className="border-border/50">
                   <CardHeader>
-                    <CardTitle className="text-lg font-display">Appearance</CardTitle>
+                    <CardTitle className="text-lg font-display">Appearance & Units</CardTitle>
                   </CardHeader>
-                  <CardContent>
+                  <CardContent className="space-y-4">
                     <div className="flex items-center justify-between">
                       <div>
                         <p className="font-medium text-sm">Dark Mode</p>
                         <p className="text-xs text-muted-foreground">Toggle between light and dark theme</p>
                       </div>
                       <ThemeToggle />
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="font-medium text-sm">Distance Unit</p>
+                        <p className="text-xs text-muted-foreground">Display distances in kilometers or miles</p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className={cn("text-xs font-medium", distanceUnit === "km" ? "text-primary" : "text-muted-foreground")}>KM</span>
+                        <Switch checked={distanceUnit === "mi"} onCheckedChange={(checked) => setDistanceUnit(checked ? "mi" : "km")} />
+                        <span className={cn("text-xs font-medium", distanceUnit === "mi" ? "text-primary" : "text-muted-foreground")}>Miles</span>
+                      </div>
                     </div>
                   </CardContent>
                 </Card>

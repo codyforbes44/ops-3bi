@@ -1,12 +1,13 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, Navigation, Truck } from "lucide-react";
+import { Search, Navigation, Truck, PanelRightOpen, PanelRightClose } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import { MAPBOX_TOKEN } from "@/lib/mapbox";
 import { useVehicleTracking, type TrackedVehicle } from "@/hooks/useVehicleTracking";
 import { useMapboxStyle } from "@/hooks/useMapboxTheme";
@@ -53,6 +54,7 @@ const RouteMapSection = () => {
   const [filter, setFilter] = useState<string>("all");
   const [search, setSearch] = useState("");
   const [selectedVehicleId, setSelectedVehicleId] = useState<string | null>(null);
+  const [panelOpen, setPanelOpen] = useState(true);
   const mapContainer = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const markersRef = useRef<mapboxgl.Marker[]>([]);
@@ -349,6 +351,16 @@ const RouteMapSection = () => {
             <div className="relative flex-1 h-[280px] sm:h-[360px]">
               <div ref={mapContainer} className="absolute inset-0" />
 
+              {/* Panel toggle button */}
+              <Button
+                variant="outline"
+                size="icon"
+                className="absolute top-3 right-3 z-20 h-7 w-7 bg-background/90 backdrop-blur-sm border-border/50 shadow-sm hidden sm:flex"
+                onClick={() => setPanelOpen((p) => !p)}
+              >
+                {panelOpen ? <PanelRightClose className="h-3.5 w-3.5" /> : <PanelRightOpen className="h-3.5 w-3.5" />}
+              </Button>
+
               {/* Legend */}
               <div className="absolute bottom-3 left-3 flex flex-wrap items-center gap-3 bg-background/90 backdrop-blur-sm rounded-lg px-3 py-2 border border-border/50 shadow-sm z-10">
                 {(["delivered", "in_transit", "pending"] as const).map((s) => (
@@ -365,7 +377,10 @@ const RouteMapSection = () => {
               </div>
 
               {/* Stats overlay */}
-              <div className="absolute top-3 right-3 bg-background/90 backdrop-blur-sm rounded-lg px-3 py-2 border border-border/50 shadow-sm z-10 space-y-1">
+              <div className={cn(
+                "absolute top-3 bg-background/90 backdrop-blur-sm rounded-lg px-3 py-2 border border-border/50 shadow-sm z-10 space-y-1",
+                panelOpen ? "right-3 sm:right-12" : "right-3 sm:right-12"
+              )}>
                 <div>
                   <p className="text-[10px] text-muted-foreground">Active deliveries</p>
                   <p className="text-lg font-display font-bold">{filteredPins.length}</p>
@@ -379,14 +394,24 @@ const RouteMapSection = () => {
               </div>
             </div>
 
-            {/* Vehicle list panel */}
-            <div className="hidden sm:block w-[200px] border-l border-border/50 h-[360px]">
-              <VehicleListPanel
-                vehicles={vehicles}
-                selectedId={selectedVehicleId}
-                onSelect={handleSelectVehicle}
-              />
-            </div>
+            {/* Vehicle list panel — collapsible */}
+            <AnimatePresence initial={false}>
+              {panelOpen && (
+                <motion.div
+                  initial={{ width: 0, opacity: 0 }}
+                  animate={{ width: 200, opacity: 1 }}
+                  exit={{ width: 0, opacity: 0 }}
+                  transition={{ duration: 0.2, ease: "easeInOut" }}
+                  className="hidden sm:block border-l border-border/50 h-[360px] overflow-hidden"
+                >
+                  <VehicleListPanel
+                    vehicles={vehicles}
+                    selectedId={selectedVehicleId}
+                    onSelect={handleSelectVehicle}
+                  />
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         </CardContent>
       </Card>

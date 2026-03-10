@@ -553,6 +553,18 @@ const RouteMapSection = () => {
                   size="icon"
                   className={cn(
                     "h-7 w-7 bg-background/90 backdrop-blur-sm border-border/50 shadow-sm",
+                    showTrails && "ring-1 ring-primary"
+                  )}
+                  onClick={() => setShowTrails((p) => !p)}
+                  title={showTrails ? "Hide vehicle trails" : "Show vehicle trails"}
+                >
+                  <Route className="h-3.5 w-3.5" />
+                </Button>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className={cn(
+                    "h-7 w-7 bg-background/90 backdrop-blur-sm border-border/50 shadow-sm",
                     panelOpen && panelMode === "geofences" && "ring-1 ring-primary"
                   )}
                   onClick={() => {

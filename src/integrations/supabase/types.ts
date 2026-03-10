@@ -1007,6 +1007,7 @@ export type Database = {
           created_at: string
           current_lat: number | null
           current_lng: number | null
+          fuel_level: number | null
           fuel_type: string | null
           heading: number | null
           id: string
@@ -1031,6 +1032,7 @@ export type Database = {
           created_at?: string
           current_lat?: number | null
           current_lng?: number | null
+          fuel_level?: number | null
           fuel_type?: string | null
           heading?: number | null
           id?: string
@@ -1055,6 +1057,7 @@ export type Database = {
           created_at?: string
           current_lat?: number | null
           current_lng?: number | null
+          fuel_level?: number | null
           fuel_type?: string | null
           heading?: number | null
           id?: string

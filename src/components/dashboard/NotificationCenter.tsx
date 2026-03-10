@@ -20,6 +20,7 @@ const iconMap = {
   hos: Clock,
   delay: AlertTriangle,
   geofence: ShieldAlert,
+  anomaly: Zap,
 };
 
 const colorMap = {
@@ -27,6 +28,7 @@ const colorMap = {
   hos: "text-info",
   delay: "text-destructive",
   geofence: "text-destructive",
+  anomaly: "text-primary",
 };
 
 const mockNotifications: Notification[] = [

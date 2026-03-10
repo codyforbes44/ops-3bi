@@ -21,11 +21,13 @@ const statusConfig = {
 const LOW_FUEL_THRESHOLD = 25;
 const MAINTENANCE_OVERDUE_DAYS = 0; // 0 = past date means overdue
 
-function getAlerts(v: TrackedVehicle): { lowFuel: boolean; overdueMaintenance: boolean } {
+function getAlerts(v: TrackedVehicle): { lowFuel: boolean; overdueMaintenance: boolean; maintenanceSoon: boolean } {
   const lowFuel = v.fuel_level != null && v.fuel_level < LOW_FUEL_THRESHOLD;
   const overdueMaintenance = v.last_maintenance_date != null &&
-    new Date(v.last_maintenance_date).getTime() < Date.now() - 90 * 24 * 60 * 60 * 1000; // >90 days ago
-  return { lowFuel, overdueMaintenance };
+    new Date(v.last_maintenance_date).getTime() < Date.now() - 90 * 24 * 60 * 60 * 1000;
+  const maintenanceSoon = v.next_maintenance_date != null &&
+    new Date(v.next_maintenance_date).getTime() <= Date.now() + 7 * 24 * 60 * 60 * 1000;
+  return { lowFuel, overdueMaintenance, maintenanceSoon };
 }
 
 export default function VehicleListPanel({ vehicles, selectedId, onSelect, onOpenDetail }: VehicleListPanelProps) {

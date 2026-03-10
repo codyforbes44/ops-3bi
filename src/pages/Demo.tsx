@@ -186,7 +186,7 @@ const Demo = () => {
             </Button>
             <div className="flex items-center gap-2">
               <Truck className="h-5 w-5 text-primary" />
-              <span className="font-display text-lg font-bold">3BI.AI</span>
+              <span className="font-display text-lg font-bold">Logistics Platform</span>
             </div>
           </div>
           <Button size="sm" onClick={() => navigate("/auth")}>

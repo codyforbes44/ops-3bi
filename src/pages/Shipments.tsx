@@ -193,7 +193,7 @@ const Shipments = () => {
                             <div className="flex items-center gap-1"><MapPin className="h-3 w-3 text-primary" /> <span className="truncate">{s.destination_address}</span></div>
                           </div>
                           <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                            {s.weight_kg && <span className="flex items-center gap-1"><Weight className="h-3 w-3" />{s.weight_kg}kg</span>}
+                            {s.weight_kg && <span className="flex items-center gap-1"><Weight className="h-3 w-3" />{formatWeight(Number(s.weight_kg))}</span>}
                             <span className="capitalize">{s.cargo_type}</span>
                           </div>
                         </CardContent>

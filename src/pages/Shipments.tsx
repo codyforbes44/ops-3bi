@@ -265,7 +265,7 @@ const Shipments = () => {
                   <SelectContent>{CARGO_TYPES.map((t) => <SelectItem key={t} value={t} className="capitalize">{t}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
-              <div className="space-y-2"><Label>Weight (kg)</Label><Input type="number" value={form.weight_kg} onChange={(e) => setForm({ ...form, weight_kg: e.target.value })} placeholder="500" /></div>
+              <div className="space-y-2"><Label>Weight ({weightLabel})</Label><Input type="number" value={form.weight_kg} onChange={(e) => setForm({ ...form, weight_kg: e.target.value })} placeholder="500" /></div>
             </div>
             <div className="space-y-2">
               <Label>Priority</Label>

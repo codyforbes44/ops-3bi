@@ -56,7 +56,7 @@ const columns: Column<Vehicle>[] = [
   { header: "Plate", cell: (v) => <span className="font-mono text-sm">{v.license_plate}</span> },
   { header: "Type", cell: (v) => <span className="capitalize text-sm">{v.type}</span> },
   { header: "Capacity", cell: (v) => <span className="text-sm">{v.capacity_kg} kg</span> },
-  { header: "Mileage", cell: (v) => <span className="text-sm">{v.mileage_km ? `${v.mileage_km} km` : "—"}</span> },
+  { header: "Mileage", id: "mileage" },
   { header: "Status", cell: (v) => <StatusBadge status={v.status} /> },
 ];
 

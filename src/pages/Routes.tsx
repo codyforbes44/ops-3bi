@@ -45,7 +45,7 @@ const columns: Column<Route>[] = [
       </div>
     </div>
   )},
-  { header: "Distance", cell: (r) => r.total_distance_km ? `${r.total_distance_km} km` : "—" },
+  { header: "Distance", id: "distance" },
   { header: "Duration", cell: (r) => r.estimated_duration_minutes ? `${r.estimated_duration_minutes} min` : "—" },
   { header: "Cost", cell: (r) => r.estimated_cost ? `$${r.estimated_cost}` : "—" },
   { header: "CO₂ Saved", cell: (r) => r.co2_saved_kg ? <span className="text-success font-medium">{r.co2_saved_kg} kg</span> : "—" },

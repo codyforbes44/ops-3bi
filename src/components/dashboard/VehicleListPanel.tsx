@@ -200,7 +200,7 @@ function VehicleRow({
             <span className={cn("text-[10px] font-medium", cfg.textClass)}>{cfg.label}</span>
           </div>
           {vehicle.speed_kmh > 0 && (
-            <span className="text-[10px] text-muted-foreground">{Math.round(vehicle.speed_kmh)} km/h</span>
+            <span className="text-[10px] text-muted-foreground">{formatSpeed(vehicle.speed_kmh)}</span>
           )}
           {onOpenDetail && selected && (
             <button

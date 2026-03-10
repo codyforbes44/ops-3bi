@@ -19,7 +19,7 @@ const Index = () => {
         <div className="container flex h-14 sm:h-16 items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-2">
             <Truck className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
-            <span className="font-display text-lg sm:text-xl font-bold">3BI.AI (Sandbox)</span>
+            <span className="font-display text-lg sm:text-xl font-bold">Logistics Platform</span>
           </div>
           <Button size="sm" onClick={() => navigate("/dashboard")}>Go to Dashboard</Button>
         </div>

@@ -255,7 +255,7 @@ const RouteMapSection = () => {
         // Update popup content
         const popup = existing.getPopup();
         if (popup) {
-          popup.setHTML(vehiclePopupHtml(v));
+          popup.setHTML(vehiclePopupHtml(v, fmtSpeed, fmtDist));
         }
       } else {
         // Create new vehicle marker

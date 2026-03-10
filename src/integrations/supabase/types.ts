@@ -1005,7 +1005,10 @@ export type Database = {
         Row: {
           capacity_kg: number
           created_at: string
+          current_lat: number | null
+          current_lng: number | null
           fuel_type: string | null
+          heading: number | null
           id: string
           last_maintenance_date: string | null
           license_plate: string
@@ -1015,7 +1018,10 @@ export type Database = {
           model: string | null
           name: string
           next_maintenance_date: string | null
+          position_updated_at: string | null
+          speed_kmh: number | null
           status: Database["public"]["Enums"]["vehicle_status"]
+          tracking_status: string | null
           type: string
           updated_at: string
           year: number | null
@@ -1023,7 +1029,10 @@ export type Database = {
         Insert: {
           capacity_kg?: number
           created_at?: string
+          current_lat?: number | null
+          current_lng?: number | null
           fuel_type?: string | null
+          heading?: number | null
           id?: string
           last_maintenance_date?: string | null
           license_plate: string
@@ -1033,7 +1042,10 @@ export type Database = {
           model?: string | null
           name: string
           next_maintenance_date?: string | null
+          position_updated_at?: string | null
+          speed_kmh?: number | null
           status?: Database["public"]["Enums"]["vehicle_status"]
+          tracking_status?: string | null
           type?: string
           updated_at?: string
           year?: number | null
@@ -1041,7 +1053,10 @@ export type Database = {
         Update: {
           capacity_kg?: number
           created_at?: string
+          current_lat?: number | null
+          current_lng?: number | null
           fuel_type?: string | null
+          heading?: number | null
           id?: string
           last_maintenance_date?: string | null
           license_plate?: string
@@ -1051,7 +1066,10 @@ export type Database = {
           model?: string | null
           name?: string
           next_maintenance_date?: string | null
+          position_updated_at?: string | null
+          speed_kmh?: number | null
           status?: Database["public"]["Enums"]["vehicle_status"]
+          tracking_status?: string | null
           type?: string
           updated_at?: string
           year?: number | null

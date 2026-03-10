@@ -1,9 +1,10 @@
-import { useState, useCallback, useMemo } from "react";
+import { useState, useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import OnboardingWizard from "@/components/onboarding/OnboardingWizard";
 import PageHeader from "@/components/layout/PageHeader";
 import HeroKPICards from "@/components/dashboard/HeroKPICards";
+import FleetHealthGauge from "@/components/dashboard/FleetHealthGauge";
 import RouteMapSection from "@/components/dashboard/RouteMapSection";
 import ActivityFeed from "@/components/dashboard/ActivityFeed";
 import AnalyticsCharts from "@/components/dashboard/AnalyticsCharts";
@@ -14,6 +15,7 @@ import { ResponsiveTable, Column } from "@/components/ui/responsive-table";
 import { DataCard } from "@/components/ui/data-card";
 import { Package } from "lucide-react";
 import { useDashboardStats, useRecentShipments, useOnboardingProgress } from "@/hooks/useDashboard";
+import { useVehicles } from "@/hooks/useVehicles";
 import type { Shipment } from "@/types";
 
 const shipmentColumns: Column<Shipment>[] = [
@@ -26,9 +28,9 @@ const shipmentColumns: Column<Shipment>[] = [
 
 const Dashboard = () => {
   const { user, profile } = useAuth();
-
   const { data: recentShipments = [], isLoading: loadingShipments, error: shipmentsError, refetch: refetchShipments } = useRecentShipments();
   const { data: onboardingProgress } = useOnboardingProgress(user?.id);
+  const { data: vehicles = [] } = useVehicles();
 
   const [showOnboarding, setShowOnboarding] = useState(false);
 
@@ -44,8 +46,11 @@ const Dashboard = () => {
       <div className="space-y-5 sm:space-y-6 pb-20">
         <PageHeader title="Operations Dashboard" subtitle={`Welcome back, ${profile?.full_name || "User"}`} />
 
-        {/* Hero KPI Cards */}
-        <HeroKPICards />
+        {/* Fleet Health Gauge + Hero KPI Cards */}
+        <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-4">
+          <FleetHealthGauge vehicles={vehicles} />
+          <HeroKPICards />
+        </div>
 
         {/* Map + Activity Feed */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">

@@ -28,6 +28,9 @@ import type { Vehicle, VehicleInsert, MaintenancePrediction } from "@/types";
 import React from "react";
 import { cn } from "@/lib/utils";
 import MaintenanceCalendar from "@/components/fleet/MaintenanceCalendar";
+import VehicleHealthCards from "@/components/fleet/VehicleHealthCards";
+import DVIRChecklist from "@/components/fleet/DVIRChecklist";
+import VehicleUtilizationChart from "@/components/fleet/VehicleUtilizationChart";
 import { useDistanceUnit } from "@/hooks/useDistanceUnit";
 import { useWeightUnit } from "@/hooks/useWeightUnit";
 
@@ -352,34 +355,19 @@ const Fleet = () => {
           </DataCard>
         )}
 
+        {/* Vehicle Health Monitoring */}
+        {vehicles.length > 0 && <VehicleHealthCards vehicles={vehicles} />}
+
+        {/* DVIR + Utilization side by side */}
+        {vehicles.length > 0 && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <DVIRChecklist />
+            <VehicleUtilizationChart vehicles={vehicles} />
+          </div>
+        )}
+
         {/* Maintenance Calendar */}
         {vehicles.length > 0 && <MaintenanceCalendar vehicles={vehicles} />}
-
-        {/* Fleet Utilization Chart */}
-        {utilizationData.length > 0 && (
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium flex items-center gap-2">
-                  <Gauge className="h-4 w-4 text-primary" /> Fleet Utilization
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="h-[200px]">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={utilizationData}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                      <XAxis dataKey="name" tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} />
-                      <YAxis domain={[0, 100]} tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} />
-                      <Tooltip contentStyle={{ background: "hsl(var(--popover))", border: "1px solid hsl(var(--border))", borderRadius: "8px", fontSize: "12px", color: "hsl(var(--popover-foreground))" }} />
-                      <Bar dataKey="usage" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} animationDuration={1200} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              </CardContent>
-            </Card>
-          </motion.div>
-        )}
       </div>
     </DashboardLayout>
   );

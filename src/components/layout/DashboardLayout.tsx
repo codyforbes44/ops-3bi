@@ -4,6 +4,8 @@ import MobileBottomNav from "./MobileBottomNav";
 import PageBreadcrumb from "./PageBreadcrumb";
 import SupportChat from "@/components/chat/SupportChat";
 import CommandPalette from "@/components/CommandPalette";
+import NotificationCenter from "@/components/dashboard/NotificationCenter";
+import ThemeToggle from "@/components/ThemeToggle";
 import { useEngagementTracking } from "@/hooks/useEngagementTracking";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { motion } from "framer-motion";
@@ -25,10 +27,12 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
           <header className="sticky top-0 z-30 flex h-12 sm:h-14 items-center gap-4 border-b bg-background/95 backdrop-blur-md px-4 sm:px-6">
             <SidebarTrigger className="hidden md:flex" />
             <PageBreadcrumb />
-            <div className="ml-auto">
-              <kbd className="hidden sm:inline-flex pointer-events-none h-6 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground">
+            <div className="ml-auto flex items-center gap-1">
+              <kbd className="hidden lg:inline-flex pointer-events-none h-6 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground mr-1">
                 <span className="text-xs">⌘</span>K
               </kbd>
+              <NotificationCenter />
+              <ThemeToggle />
             </div>
           </header>
           <motion.main

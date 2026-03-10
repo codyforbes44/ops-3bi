@@ -3,6 +3,7 @@ import { Truck, Navigation, Pause, StopCircle, Fuel, Gauge, Wrench, AlertTriangl
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import { Progress } from "@/components/ui/progress";
+import { useDistanceUnit } from "@/hooks/useDistanceUnit";
 import type { TrackedVehicle } from "@/hooks/useVehicleTracking";
 
 interface VehicleListPanelProps {

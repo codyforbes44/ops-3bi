@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { MAPBOX_TOKEN } from "@/lib/mapbox";
 import { useVehicleTracking, type TrackedVehicle } from "@/hooks/useVehicleTracking";
+import { useDistanceUnit } from "@/hooks/useDistanceUnit";
 import { useMapboxStyle } from "@/hooks/useMapboxTheme";
 import { useGeofences } from "@/hooks/useGeofences";
 import { isInsideCircle, insertViolation } from "@/lib/api/geofences";

@@ -47,11 +47,11 @@
     --sidebar-border: 215 20% 20%;
     --sidebar-ring: 210 80% 55%;
 
-    --success: 160 60% 40%;
+    --success: 142 71% 45%;
     --success-foreground: 0 0% 100%;
     --warning: 38 92% 50%;
     --warning-foreground: 0 0% 100%;
-    --info: 210 80% 55%;
+    --info: 217 91% 60%;
     --info-foreground: 0 0% 100%;
   }
 
@@ -93,11 +93,11 @@
     --sidebar-border: 215 25% 12%;
     --sidebar-ring: 210 80% 55%;
 
-    --success: 160 60% 45%;
+    --success: 142 71% 45%;
     --success-foreground: 0 0% 100%;
     --warning: 38 92% 55%;
     --warning-foreground: 0 0% 100%;
-    --info: 210 80% 60%;
+    --info: 217 91% 60%;
     --info-foreground: 0 0% 100%;
   }
 }
@@ -113,9 +113,20 @@
   h1, h2, h3, h4, h5, h6 {
     font-family: 'Space Grotesk', sans-serif;
   }
+
+  /* Skip to main content */
+  .skip-to-main {
+    @apply sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:px-4 focus:py-2 focus:bg-primary focus:text-primary-foreground focus:rounded-lg focus:shadow-lg;
+  }
+
   /* Touch-friendly tap targets */
   button, a, [role="button"], input, select, textarea {
     touch-action: manipulation;
+  }
+
+  /* Focus-visible for a11y */
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-ring;
   }
 }
 
@@ -132,6 +143,19 @@
   .text-kpi-value {
     font-size: clamp(1.5rem, 3vw + 0.5rem, 2.5rem);
     line-height: 1;
+  }
+}
+
+/* Micro-interactions */
+@layer utilities {
+  .press-scale {
+    @apply active:scale-[0.97] transition-transform duration-100;
+  }
+  .hover-lift {
+    @apply transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md;
+  }
+  .focus-glow {
+    @apply focus-within:ring-2 focus-within:ring-ring/50 focus-within:border-ring transition-all;
   }
 }
 
@@ -162,6 +186,16 @@
 
 .vehicle-marker-idle {
   animation: vehicle-pulse-idle 2.5s ease-out infinite;
+}
+
+/* Top loading bar */
+@keyframes loading-bar {
+  0% { transform: translateX(-100%); }
+  50% { transform: translateX(0%); }
+  100% { transform: translateX(100%); }
+}
+.loading-bar {
+  animation: loading-bar 1.2s ease-in-out infinite;
 }
 
 /* Safe area insets for notched devices */

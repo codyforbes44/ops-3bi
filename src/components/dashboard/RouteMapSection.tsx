@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { MAPBOX_TOKEN } from "@/lib/mapbox";
 import { useVehicleTracking, type TrackedVehicle } from "@/hooks/useVehicleTracking";
 import { useMapboxStyle } from "@/hooks/useMapboxTheme";
+import VehicleListPanel from "./VehicleListPanel";
 
 interface DeliveryPin {
   id: string;
@@ -51,12 +52,33 @@ const statusBgClasses: Record<string, string> = {
 const RouteMapSection = () => {
   const [filter, setFilter] = useState<string>("all");
   const [search, setSearch] = useState("");
+  const [selectedVehicleId, setSelectedVehicleId] = useState<string | null>(null);
   const mapContainer = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const markersRef = useRef<mapboxgl.Marker[]>([]);
   const vehicleMarkersRef = useRef<Map<string, mapboxgl.Marker>>(new Map());
   const mapStyle = useMapboxStyle();
   const vehicles = useVehicleTracking(true);
+
+  // Handle vehicle selection — fly to it and open popup
+  const handleSelectVehicle = useCallback((id: string) => {
+    setSelectedVehicleId((prev) => (prev === id ? null : id));
+    const v = vehicles.find((v) => v.id === id);
+    const map = mapRef.current;
+    if (!v || !map) return;
+
+    map.flyTo({ center: [v.lng, v.lat], zoom: 14, duration: 800 });
+
+    // Open the popup for the selected vehicle
+    const marker = vehicleMarkersRef.current.get(id);
+    if (marker) {
+      // Close all other popups
+      vehicleMarkersRef.current.forEach((m, mId) => {
+        if (mId !== id && m.getPopup()?.isOpen()) m.togglePopup();
+      });
+      if (!marker.getPopup()?.isOpen()) marker.togglePopup();
+    }
+  }, [vehicles]);
 
   const filteredPins = pins.filter((p) => {
     if (filter !== "all" && p.status !== filter) return false;
@@ -322,36 +344,48 @@ const RouteMapSection = () => {
           </div>
         </CardHeader>
         <CardContent className="p-0">
-          <div className="relative w-full h-[280px] sm:h-[360px]">
-            <div ref={mapContainer} className="absolute inset-0" />
+          <div className="flex">
+            {/* Map */}
+            <div className="relative flex-1 h-[280px] sm:h-[360px]">
+              <div ref={mapContainer} className="absolute inset-0" />
 
-            {/* Legend */}
-            <div className="absolute bottom-3 left-3 flex flex-wrap items-center gap-3 bg-background/90 backdrop-blur-sm rounded-lg px-3 py-2 border border-border/50 shadow-sm z-10">
-              {(["delivered", "in_transit", "pending"] as const).map((s) => (
-                <div key={s} className="flex items-center gap-1.5">
-                  <div className={cn("h-2 w-2 rounded-full", statusBgClasses[s])} />
-                  <span className="text-[10px] font-medium text-muted-foreground">{statusLabels[s]}</span>
+              {/* Legend */}
+              <div className="absolute bottom-3 left-3 flex flex-wrap items-center gap-3 bg-background/90 backdrop-blur-sm rounded-lg px-3 py-2 border border-border/50 shadow-sm z-10">
+                {(["delivered", "in_transit", "pending"] as const).map((s) => (
+                  <div key={s} className="flex items-center gap-1.5">
+                    <div className={cn("h-2 w-2 rounded-full", statusBgClasses[s])} />
+                    <span className="text-[10px] font-medium text-muted-foreground">{statusLabels[s]}</span>
+                  </div>
+                ))}
+                <div className="w-px h-3 bg-border" />
+                <div className="flex items-center gap-1.5">
+                  <div className="h-3 w-3 rounded-full bg-primary vehicle-marker-moving" />
+                  <span className="text-[10px] font-medium text-muted-foreground">Vehicle</span>
                 </div>
-              ))}
-              <div className="w-px h-3 bg-border" />
-              <div className="flex items-center gap-1.5">
-                <div className="h-3 w-3 rounded-full bg-primary vehicle-marker-moving" />
-                <span className="text-[10px] font-medium text-muted-foreground">Vehicle</span>
+              </div>
+
+              {/* Stats overlay */}
+              <div className="absolute top-3 right-3 bg-background/90 backdrop-blur-sm rounded-lg px-3 py-2 border border-border/50 shadow-sm z-10 space-y-1">
+                <div>
+                  <p className="text-[10px] text-muted-foreground">Active deliveries</p>
+                  <p className="text-lg font-display font-bold">{filteredPins.length}</p>
+                </div>
+                <div className="border-t border-border/50 pt-1">
+                  <div className="flex items-center gap-1">
+                    <Truck className="h-3 w-3 text-primary" />
+                    <span className="text-[10px] text-muted-foreground">{movingCount} vehicles moving</span>
+                  </div>
+                </div>
               </div>
             </div>
 
-            {/* Stats overlay */}
-            <div className="absolute top-3 right-3 bg-background/90 backdrop-blur-sm rounded-lg px-3 py-2 border border-border/50 shadow-sm z-10 space-y-1">
-              <div>
-                <p className="text-[10px] text-muted-foreground">Active deliveries</p>
-                <p className="text-lg font-display font-bold">{filteredPins.length}</p>
-              </div>
-              <div className="border-t border-border/50 pt-1">
-                <div className="flex items-center gap-1">
-                  <Truck className="h-3 w-3 text-primary" />
-                  <span className="text-[10px] text-muted-foreground">{movingCount} vehicles moving</span>
-                </div>
-              </div>
+            {/* Vehicle list panel */}
+            <div className="hidden sm:block w-[200px] border-l border-border/50 h-[360px]">
+              <VehicleListPanel
+                vehicles={vehicles}
+                selectedId={selectedVehicleId}
+                onSelect={handleSelectVehicle}
+              />
             </div>
           </div>
         </CardContent>

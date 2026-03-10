@@ -18,6 +18,7 @@ import ThemeToggle from "@/components/ThemeToggle";
 import ReferralCard from "@/components/growth/ReferralCard";
 import { useUserSettings, useSaveProfile, useSaveSettings, useAuditLogs } from "@/hooks/useSettings";
 import { useDistanceUnit } from "@/hooks/useDistanceUnit";
+import { useWeightUnit } from "@/hooks/useWeightUnit";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import type { AuditLog } from "@/types";

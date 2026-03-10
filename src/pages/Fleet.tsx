@@ -1,4 +1,5 @@
 import { useState, useCallback, useMemo } from "react";
+import { Checkbox } from "@/components/ui/checkbox";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import StatusBadge from "@/components/dashboard/StatusBadge";
 import PageHeader from "@/components/layout/PageHeader";
@@ -21,7 +22,7 @@ import {
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from "recharts";
-import { useVehicles, useAddVehicle, usePredictMaintenance } from "@/hooks/useVehicles";
+import { useVehicles, useAddVehicle, usePredictMaintenance, useBulkUpdateVehicleStatus } from "@/hooks/useVehicles";
 import { impactVariant, VEHICLE_TYPES } from "@/lib/constants";
 import type { Vehicle, VehicleInsert, MaintenancePrediction } from "@/types";
 import React from "react";
@@ -82,6 +83,7 @@ const Fleet = () => {
   const { data: vehicles = [], isLoading, error, refetch } = useVehicles();
   const addVehicle = useAddVehicle();
   const predictMaintenance = usePredictMaintenance();
+  const bulkUpdate = useBulkUpdateVehicleStatus();
   const { formatDistanceShort } = useDistanceUnit();
   const { formatWeight, weightLabel } = useWeightUnit();
   const columns = useMemo(() => makeColumns(formatDistanceShort, formatWeight), [formatDistanceShort, formatWeight]);
@@ -90,6 +92,15 @@ const Fleet = () => {
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+
+  const toggleSelect = useCallback((id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  }, []);
 
   const filteredVehicles = useMemo(() => {
     return vehicles.filter((v) => {
@@ -101,6 +112,23 @@ const Fleet = () => {
       return true;
     });
   }, [vehicles, search, statusFilter]);
+
+  const toggleSelectAll = useCallback(() => {
+    setSelectedIds((prev) =>
+      prev.size === filteredVehicles.length ? new Set() : new Set(filteredVehicles.map((v) => v.id))
+    );
+  }, [filteredVehicles]);
+
+  const handleBulkStatus = useCallback(async (status: string) => {
+    if (selectedIds.size === 0) return;
+    try {
+      await bulkUpdate.mutateAsync({ ids: Array.from(selectedIds), status });
+      toast.success(`${selectedIds.size} vehicle(s) set to ${status.replace("_", " ")}`);
+      setSelectedIds(new Set());
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Bulk update failed");
+    }
+  }, [selectedIds, bulkUpdate]);
 
   const utilizationData = useMemo(() => {
     if (vehicles.length === 0) return [];
@@ -164,6 +192,27 @@ const Fleet = () => {
             </Card>
           ))}
         </motion.div>
+
+        {/* Bulk Action Bar */}
+        <AnimatePresence>
+          {selectedIds.size > 0 && (
+            <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="flex items-center gap-3 p-3 rounded-lg bg-primary/10 border border-primary/20">
+              <Checkbox checked={selectedIds.size === filteredVehicles.length && filteredVehicles.length > 0} onCheckedChange={toggleSelectAll} />
+              <span className="text-sm font-medium">{selectedIds.size} selected</span>
+              <div className="flex-1" />
+              <Button size="sm" variant="outline" onClick={() => handleBulkStatus("maintenance")} disabled={bulkUpdate.isPending}>
+                <Wrench className="h-3.5 w-3.5 mr-1" /> Maintenance
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => handleBulkStatus("offline")} disabled={bulkUpdate.isPending}>
+                <AlertTriangle className="h-3.5 w-3.5 mr-1" /> Offline
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => handleBulkStatus("available")} disabled={bulkUpdate.isPending}>
+                <CheckCircle2 className="h-3.5 w-3.5 mr-1" /> Available
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setSelectedIds(new Set())}>Clear</Button>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Search & View Toggle */}
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex items-center gap-3">
@@ -248,9 +297,11 @@ const Fleet = () => {
                 const si = statusIndicator[v.status] || statusIndicator.offline;
                 return (
                   <motion.div key={v.id} variants={item}>
-                    <Card className="hover:shadow-md transition-shadow group">
+                    <Card className={cn("hover:shadow-md transition-shadow group relative", selectedIds.has(v.id) && "ring-2 ring-primary")}>
+                      <div className="absolute top-3 left-3 z-10">
+                        <Checkbox checked={selectedIds.has(v.id)} onCheckedChange={() => toggleSelect(v.id)} />
+                      </div>
                       <CardContent className="p-4 space-y-3">
-                        {/* Vehicle image placeholder */}
                         <div className="h-24 rounded-lg bg-gradient-to-br from-muted/60 to-muted flex items-center justify-center">
                           <Truck className="h-10 w-10 text-muted-foreground/30 group-hover:scale-110 transition-transform" />
                         </div>

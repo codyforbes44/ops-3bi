@@ -16,6 +16,14 @@ export async function insertVehicle(vehicle: VehicleInsert) {
   return data;
 }
 
+export async function updateVehiclesStatus(ids: string[], status: string) {
+  const { error } = await supabase
+    .from("vehicles")
+    .update({ status } as any)
+    .in("id", ids);
+  if (error) throw error;
+}
+
 export async function invokePredictMaintenance() {
   const { data, error } = await supabase.functions.invoke("predict-maintenance");
   if (error) throw error;

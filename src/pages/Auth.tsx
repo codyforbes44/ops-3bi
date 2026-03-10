@@ -61,7 +61,7 @@ const Auth = () => {
         <div>
           <h1 className="font-display text-3xl font-bold text-sidebar-primary-foreground flex items-center gap-3">
             <Truck className="h-8 w-8 text-sidebar-primary" />
-            3BI.AI (Sandbox)
+            Logistics Platform
           </h1>
           <p className="mt-2 text-sidebar-foreground/70">AI-Powered Logistics Platform</p>
         </div>

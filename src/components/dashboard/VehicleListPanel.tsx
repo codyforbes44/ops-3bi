@@ -38,6 +38,12 @@ export default function VehicleListPanel({ vehicles, selectedId, onSelect }: Veh
       <div className="px-3 py-2.5 border-b border-border/50 flex items-center gap-2">
         <Truck className="h-4 w-4 text-primary" />
         <span className="text-sm font-semibold font-display">Fleet</span>
+        {alertCount > 0 && (
+          <span className="text-[10px] font-medium text-destructive bg-destructive/10 rounded-full px-2 py-0.5 flex items-center gap-1">
+            <AlertTriangle className="h-3 w-3" />
+            {alertCount}
+          </span>
+        )}
         <span className="ml-auto text-[10px] text-muted-foreground bg-muted rounded-full px-2 py-0.5">
           {vehicles.length}
         </span>

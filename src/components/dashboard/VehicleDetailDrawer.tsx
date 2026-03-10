@@ -51,11 +51,48 @@ export default function VehicleDetailDrawer({ vehicle, open, onClose, trailPoint
   const [assigningDriver, setAssigningDriver] = useState(false);
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
   const [datePickerOpen, setDatePickerOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [editForm, setEditForm] = useState({ name: "", license_plate: "", type: "" });
+  const [savingEdit, setSavingEdit] = useState(false);
   const { data: drivers = [] } = useDrivers();
+  const queryClient = useQueryClient();
+
+  // Reset edit state when vehicle changes
+  useEffect(() => {
+    if (vehicle) {
+      setEditForm({ name: vehicle.name, license_plate: "", type: "" });
+      setEditing(false);
+    }
+  }, [vehicle?.id]);
 
   if (!vehicle) return null;
 
   const assignedDriverId = drivers.find((d) => d.vehicle_id === vehicle.id)?.id ?? null;
+
+  const handleSaveEdit = async () => {
+    if (vehicle.id.startsWith("demo-")) {
+      toast({ title: "Demo mode", description: "Editing is disabled for demo vehicles.", variant: "destructive" });
+      return;
+    }
+    if (!editForm.name.trim()) {
+      toast({ title: "Validation", description: "Vehicle name is required.", variant: "destructive" });
+      return;
+    }
+    setSavingEdit(true);
+    const updates: Record<string, string> = { name: editForm.name.trim() };
+    if (editForm.license_plate.trim()) updates.license_plate = editForm.license_plate.trim();
+    if (editForm.type) updates.type = editForm.type;
+
+    const { error } = await supabase.from("vehicles").update(updates).eq("id", vehicle.id);
+    setSavingEdit(false);
+    if (error) {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "Vehicle updated", description: `${editForm.name} saved successfully.` });
+      queryClient.invalidateQueries({ queryKey: queryKeys.vehicles });
+      setEditing(false);
+    }
+  };
 
   const cfg = statusConfig[vehicle.status];
   const StatusIcon = cfg.icon;

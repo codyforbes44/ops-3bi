@@ -71,7 +71,7 @@ export default function VehicleListPanel({ vehicles, selectedId, onSelect, onOpe
           <div className="flex gap-3 text-[9px] text-muted-foreground">
             <span className="flex items-center gap-0.5">
               <Gauge className="h-2.5 w-2.5" />
-              {selected.mileage_km != null ? `${(selected.mileage_km / 1000).toFixed(1)}k km` : "—"}
+              {formatDistanceShort(selected.mileage_km)}
             </span>
             <span className="flex items-center gap-0.5">
               <Wrench className="h-2.5 w-2.5" />

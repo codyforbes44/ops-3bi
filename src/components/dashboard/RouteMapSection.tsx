@@ -59,12 +59,16 @@ const RouteMapSection = () => {
   const [search, setSearch] = useState("");
   const [selectedVehicleId, setSelectedVehicleId] = useState<string | null>(null);
   const [panelOpen, setPanelOpen] = useState(true);
+  const [panelMode, setPanelMode] = useState<"vehicles" | "geofences">("vehicles");
   const mapContainer = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const markersRef = useRef<mapboxgl.Marker[]>([]);
   const vehicleMarkersRef = useRef<Map<string, mapboxgl.Marker>>(new Map());
+  const geofenceSourcesRef = useRef<string[]>([]);
+  const violationTrackerRef = useRef<Set<string>>(new Set()); // track "vehicleId-geofenceId" already alerted
   const mapStyle = useMapboxStyle();
   const vehicles = useVehicleTracking(true);
+  const { data: geofences = [], refetch: refetchGeofences } = useGeofences();
 
   // Handle vehicle selection — fly to it and open popup
   const handleSelectVehicle = useCallback((id: string) => {

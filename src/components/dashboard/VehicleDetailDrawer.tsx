@@ -1,21 +1,26 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { format, differenceInDays, isBefore, addDays } from "date-fns";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   Truck, Navigation, Pause, StopCircle, Fuel, Gauge, Wrench,
-  MapPin, Compass, Calendar as CalendarIcon, AlertTriangle, Activity, CalendarPlus, Check, UserRound,
+  MapPin, Compass, Calendar as CalendarIcon, AlertTriangle, Activity, CalendarPlus, Check, UserRound, Pencil, X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { useDrivers } from "@/hooks/useDrivers";
+import { useQueryClient } from "@tanstack/react-query";
+import { queryKeys } from "@/lib/queryKeys";
+import { VEHICLE_TYPES } from "@/lib/constants";
 import type { TrackedVehicle } from "@/hooks/useVehicleTracking";
 
 interface VehicleDetailDrawerProps {

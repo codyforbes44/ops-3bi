@@ -123,9 +123,10 @@ const RouteMapSection = () => {
     };
   }, []);
 
-  // Update style when theme changes
+  // Update style when theme changes — clear trail sources so they get re-added
   useEffect(() => {
     if (mapRef.current) {
+      trailSourcesRef.current.clear();
       mapRef.current.setStyle(mapStyle);
     }
   }, [mapStyle]);

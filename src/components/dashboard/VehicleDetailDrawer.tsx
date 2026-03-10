@@ -195,7 +195,52 @@ export default function VehicleDetailDrawer({ vehicle, open, onClose, trailPoint
               </div>
             )}
 
-            {/* Live Metrics */}
+            {/* Edit Vehicle */}
+            {editing && (
+              <section className="rounded-lg border border-primary/20 bg-primary/5 p-4 space-y-3">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-primary">Edit Vehicle</h3>
+                <div className="space-y-2">
+                  <div className="space-y-1">
+                    <Label className="text-xs">Name</Label>
+                    <Input
+                      value={editForm.name}
+                      onChange={(e) => setEditForm((f) => ({ ...f, name: e.target.value }))}
+                      placeholder="Vehicle name"
+                      className="h-8 text-sm"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">License Plate</Label>
+                    <Input
+                      value={editForm.license_plate}
+                      onChange={(e) => setEditForm((f) => ({ ...f, license_plate: e.target.value }))}
+                      placeholder="Leave blank to keep current"
+                      className="h-8 text-sm font-mono"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Type</Label>
+                    <Select value={editForm.type || undefined} onValueChange={(v) => setEditForm((f) => ({ ...f, type: v }))}>
+                      <SelectTrigger className="h-8 text-sm">
+                        <SelectValue placeholder="Keep current" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {VEHICLE_TYPES.map((t) => (
+                          <SelectItem key={t} value={t} className="capitalize">{t}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <Button size="sm" className="flex-1 gap-1" onClick={handleSaveEdit} disabled={savingEdit}>
+                    <Check className="h-3.5 w-3.5" />
+                    {savingEdit ? "Saving…" : "Save Changes"}
+                  </Button>
+                  <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>Cancel</Button>
+                </div>
+              </section>
+            )}
             <section>
               <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">
                 Live Metrics

@@ -665,6 +665,13 @@ const RouteMapSection = () => {
           </div>
         </CardContent>
       </Card>
+
+      <VehicleDetailDrawer
+        vehicle={vehicles.find((v) => v.id === drawerVehicleId) ?? null}
+        open={!!drawerVehicleId}
+        onClose={() => setDrawerVehicleId(null)}
+        trailPoints={drawerVehicleId ? trailsRef.current.get(drawerVehicleId) ?? [] : []}
+      />
     </motion.div>
   );
 };

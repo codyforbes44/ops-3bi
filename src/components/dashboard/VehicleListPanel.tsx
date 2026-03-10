@@ -113,43 +113,79 @@ function VehicleRow({
   onSelect: (id: string) => void;
 }) {
   const cfg = statusConfig[vehicle.status];
+  const alerts = getAlerts(vehicle);
+  const hasAlert = alerts.lowFuel || alerts.overdueMaintenance;
 
   return (
-    <button
-      onClick={() => onSelect(vehicle.id)}
-      className={cn(
-        "w-full flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors",
-        "hover:bg-accent/10",
-        selected && "bg-primary/10 ring-1 ring-primary/30"
-      )}
-    >
-      <div
+    <TooltipProvider delayDuration={300}>
+      <button
+        onClick={() => onSelect(vehicle.id)}
         className={cn(
-          "flex-shrink-0 h-8 w-8 rounded-full flex items-center justify-center",
-          selected ? "bg-primary text-primary-foreground" : "bg-muted"
+          "w-full flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors",
+          "hover:bg-accent/10",
+          selected && "bg-primary/10 ring-1 ring-primary/30",
+          hasAlert && !selected && "bg-destructive/5"
         )}
       >
-        <Truck className="h-3.5 w-3.5" />
-      </div>
-
-      <div className="flex-1 min-w-0">
-        <p className={cn("text-xs font-semibold truncate", selected && "text-primary")}>
-          {vehicle.name}
-        </p>
-        {vehicle.driver && (
-          <p className="text-[10px] text-muted-foreground truncate">{vehicle.driver}</p>
-        )}
-      </div>
-
-      <div className="flex-shrink-0 flex flex-col items-end gap-0.5">
-        <div className="flex items-center gap-1">
-          <div className={cn("h-1.5 w-1.5 rounded-full", cfg.dotClass)} />
-          <span className={cn("text-[10px] font-medium", cfg.textClass)}>{cfg.label}</span>
+        <div
+          className={cn(
+            "flex-shrink-0 h-8 w-8 rounded-full flex items-center justify-center relative",
+            selected ? "bg-primary text-primary-foreground" : "bg-muted"
+          )}
+        >
+          <Truck className="h-3.5 w-3.5" />
+          {hasAlert && (
+            <div className="absolute -top-0.5 -right-0.5 h-3 w-3 rounded-full bg-destructive flex items-center justify-center">
+              <AlertTriangle className="h-2 w-2 text-destructive-foreground" />
+            </div>
+          )}
         </div>
-        {vehicle.speed_kmh > 0 && (
-          <span className="text-[10px] text-muted-foreground">{Math.round(vehicle.speed_kmh)} km/h</span>
-        )}
-      </div>
-    </button>
+
+        <div className="flex-1 min-w-0">
+          <p className={cn("text-xs font-semibold truncate", selected && "text-primary")}>
+            {vehicle.name}
+          </p>
+          {vehicle.driver && (
+            <p className="text-[10px] text-muted-foreground truncate">{vehicle.driver}</p>
+          )}
+          {hasAlert && (
+            <div className="flex gap-1.5 mt-0.5">
+              {alerts.lowFuel && (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span className="inline-flex items-center gap-0.5 text-[9px] font-medium text-destructive bg-destructive/10 rounded px-1 py-px">
+                      <Fuel className="h-2.5 w-2.5" />
+                      {Math.round(vehicle.fuel_level ?? 0)}%
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent side="right" className="text-xs">Low fuel – refuel needed</TooltipContent>
+                </Tooltip>
+              )}
+              {alerts.overdueMaintenance && (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span className="inline-flex items-center gap-0.5 text-[9px] font-medium text-warning bg-warning/10 rounded px-1 py-px">
+                      <Wrench className="h-2.5 w-2.5" />
+                      Overdue
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent side="right" className="text-xs">Maintenance overdue (&gt;90 days)</TooltipContent>
+                </Tooltip>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div className="flex-shrink-0 flex flex-col items-end gap-0.5">
+          <div className="flex items-center gap-1">
+            <div className={cn("h-1.5 w-1.5 rounded-full", cfg.dotClass)} />
+            <span className={cn("text-[10px] font-medium", cfg.textClass)}>{cfg.label}</span>
+          </div>
+          {vehicle.speed_kmh > 0 && (
+            <span className="text-[10px] text-muted-foreground">{Math.round(vehicle.speed_kmh)} km/h</span>
+          )}
+        </div>
+      </button>
+    </TooltipProvider>
   );
 }

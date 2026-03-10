@@ -96,7 +96,7 @@ export default function VehicleListPanel({ vehicles, selectedId, onSelect, onOpe
             </p>
           )}
           {other.map((v) => (
-            <VehicleRow key={v.id} vehicle={v} selected={selectedId === v.id} onSelect={onSelect} />
+            <VehicleRow key={v.id} vehicle={v} selected={selectedId === v.id} onSelect={onSelect} onOpenDetail={onOpenDetail} />
           ))}
         </div>
       </ScrollArea>

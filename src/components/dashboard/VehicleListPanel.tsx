@@ -1,6 +1,7 @@
 import { cn } from "@/lib/utils";
-import { Truck, Navigation, Pause, StopCircle } from "lucide-react";
+import { Truck, Navigation, Pause, StopCircle, Fuel, Gauge, Wrench } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Progress } from "@/components/ui/progress";
 import type { TrackedVehicle } from "@/hooks/useVehicleTracking";
 
 interface VehicleListPanelProps {
@@ -18,6 +19,7 @@ const statusConfig = {
 export default function VehicleListPanel({ vehicles, selectedId, onSelect }: VehicleListPanelProps) {
   const moving = vehicles.filter((v) => v.status === "moving");
   const other = vehicles.filter((v) => v.status !== "moving");
+  const selected = selectedId ? vehicles.find((v) => v.id === selectedId) : null;
 
   return (
     <div className="flex flex-col h-full">
@@ -28,6 +30,35 @@ export default function VehicleListPanel({ vehicles, selectedId, onSelect }: Veh
           {vehicles.length}
         </span>
       </div>
+
+      {/* Detail card for selected vehicle */}
+      {selected && (
+        <div className="px-2.5 py-2 border-b border-border/50 bg-primary/5 space-y-1.5">
+          <p className="text-[10px] font-semibold text-primary truncate">{selected.name}</p>
+          <div className="flex items-center gap-1.5">
+            <Fuel className="h-3 w-3 text-muted-foreground flex-shrink-0" />
+            <Progress
+              value={selected.fuel_level ?? 0}
+              className="h-1.5 flex-1"
+            />
+            <span className="text-[9px] text-muted-foreground w-7 text-right">
+              {selected.fuel_level != null ? `${Math.round(selected.fuel_level)}%` : "—"}
+            </span>
+          </div>
+          <div className="flex gap-3 text-[9px] text-muted-foreground">
+            <span className="flex items-center gap-0.5">
+              <Gauge className="h-2.5 w-2.5" />
+              {selected.mileage_km != null ? `${(selected.mileage_km / 1000).toFixed(1)}k km` : "—"}
+            </span>
+            <span className="flex items-center gap-0.5">
+              <Wrench className="h-2.5 w-2.5" />
+              {selected.last_maintenance_date
+                ? new Date(selected.last_maintenance_date).toLocaleDateString("en-US", { month: "short", day: "numeric" })
+                : "—"}
+            </span>
+          </div>
+        </div>
+      )}
 
       <ScrollArea className="flex-1">
         <div className="p-1.5 space-y-0.5">
@@ -64,7 +95,6 @@ function VehicleRow({
   onSelect: (id: string) => void;
 }) {
   const cfg = statusConfig[vehicle.status];
-  const StatusIcon = cfg.icon;
 
   return (
     <button

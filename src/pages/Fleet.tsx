@@ -28,6 +28,7 @@ import React from "react";
 import { cn } from "@/lib/utils";
 import MaintenanceCalendar from "@/components/fleet/MaintenanceCalendar";
 import { useDistanceUnit } from "@/hooks/useDistanceUnit";
+import { useWeightUnit } from "@/hooks/useWeightUnit";
 
 const INITIAL_FORM: Partial<VehicleInsert> = { name: "", license_plate: "", type: "van", capacity_kg: 1000, fuel_type: "diesel", make: "", model: "" };
 const statusFilters = ["all", "available", "en_route", "maintenance", "offline"] as const;

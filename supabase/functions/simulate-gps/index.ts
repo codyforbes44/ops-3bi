@@ -77,6 +77,10 @@ Deno.serve(async (req) => {
           lng = Math.max(CENTER.lng - RADIUS, Math.min(CENTER.lng + RADIUS, lng));
         }
 
+        // Slowly drain fuel for moving vehicles
+        const currentFuel = (v as Record<string, unknown>).fuel_level as number | null;
+        const newFuel = currentFuel != null ? Math.max(5, currentFuel - Math.random() * 0.5) : 50 + Math.random() * 50;
+
         const { error } = await supabase
           .from("vehicles")
           .update({
@@ -86,6 +90,7 @@ Deno.serve(async (req) => {
             heading: ((newHeading % 360) + 360) % 360,
             tracking_status: status,
             position_updated_at: new Date().toISOString(),
+            fuel_level: Math.round(newFuel * 10) / 10,
           })
           .eq("id", v.id);
 

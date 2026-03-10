@@ -15,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner";
 import { Plus, Package, Search, Filter, Download, Upload, TrendingUp, Clock, Truck, CheckCircle2, AlertTriangle, ArrowRight, MapPin, Weight, Calendar } from "lucide-react";
 import { useShipments, useAddShipment } from "@/hooks/useShipments";
+import { useWeightUnit } from "@/hooks/useWeightUnit";
 import { CARGO_TYPES, PRIORITIES } from "@/lib/constants";
 import { format } from "date-fns";
 import { motion, AnimatePresence } from "framer-motion";
@@ -37,6 +38,7 @@ const Shipments = () => {
   const { user } = useAuth();
   const { data: shipments = [], isLoading } = useShipments();
   const addShipment = useAddShipment();
+  const { formatWeight, weightLabel } = useWeightUnit();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(INITIAL_FORM);
   const [search, setSearch] = useState("");
@@ -191,7 +193,7 @@ const Shipments = () => {
                             <div className="flex items-center gap-1"><MapPin className="h-3 w-3 text-primary" /> <span className="truncate">{s.destination_address}</span></div>
                           </div>
                           <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                            {s.weight_kg && <span className="flex items-center gap-1"><Weight className="h-3 w-3" />{s.weight_kg}kg</span>}
+                            {s.weight_kg && <span className="flex items-center gap-1"><Weight className="h-3 w-3" />{formatWeight(Number(s.weight_kg))}</span>}
                             <span className="capitalize">{s.cargo_type}</span>
                           </div>
                         </CardContent>
@@ -239,7 +241,7 @@ const Shipments = () => {
                 <div><span className="text-muted-foreground">Origin</span><p className="font-medium mt-0.5">{selectedShipment.origin_address}</p></div>
                 <div><span className="text-muted-foreground">Destination</span><p className="font-medium mt-0.5">{selectedShipment.destination_address}</p></div>
                 <div><span className="text-muted-foreground">Cargo</span><p className="font-medium mt-0.5 capitalize">{selectedShipment.cargo_type}</p></div>
-                <div><span className="text-muted-foreground">Weight</span><p className="font-medium mt-0.5">{selectedShipment.weight_kg ? `${selectedShipment.weight_kg} kg` : "—"}</p></div>
+                <div><span className="text-muted-foreground">Weight</span><p className="font-medium mt-0.5">{formatWeight(selectedShipment.weight_kg ? Number(selectedShipment.weight_kg) : null)}</p></div>
                 <div><span className="text-muted-foreground">Priority</span><p className="mt-0.5"><StatusBadge status={selectedShipment.priority} /></p></div>
                 <div><span className="text-muted-foreground">Created</span><p className="font-medium mt-0.5">{format(new Date(selectedShipment.created_at), "MMM d, yyyy")}</p></div>
               </div>
@@ -263,7 +265,7 @@ const Shipments = () => {
                   <SelectContent>{CARGO_TYPES.map((t) => <SelectItem key={t} value={t} className="capitalize">{t}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
-              <div className="space-y-2"><Label>Weight (kg)</Label><Input type="number" value={form.weight_kg} onChange={(e) => setForm({ ...form, weight_kg: e.target.value })} placeholder="500" /></div>
+              <div className="space-y-2"><Label>Weight ({weightLabel})</Label><Input type="number" value={form.weight_kg} onChange={(e) => setForm({ ...form, weight_kg: e.target.value })} placeholder="500" /></div>
             </div>
             <div className="space-y-2">
               <Label>Priority</Label>

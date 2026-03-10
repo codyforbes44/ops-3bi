@@ -18,6 +18,7 @@ import ThemeToggle from "@/components/ThemeToggle";
 import ReferralCard from "@/components/growth/ReferralCard";
 import { useUserSettings, useSaveProfile, useSaveSettings, useAuditLogs } from "@/hooks/useSettings";
 import { useDistanceUnit } from "@/hooks/useDistanceUnit";
+import { useWeightUnit } from "@/hooks/useWeightUnit";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import type { AuditLog } from "@/types";
@@ -58,6 +59,7 @@ const Settings = () => {
   const [webhookUrl, setWebhookUrl] = useState("");
   const [timezone, setTimezone] = useState("America/New_York");
   const { unit: distanceUnit, setUnit: setDistanceUnit } = useDistanceUnit();
+  const { unit: weightUnit, setUnit: setWeightUnit } = useWeightUnit();
 
   useEffect(() => {
     settings.forEach((s) => {
@@ -175,6 +177,17 @@ const Settings = () => {
                         <span className={cn("text-xs font-medium", distanceUnit === "km" ? "text-primary" : "text-muted-foreground")}>KM</span>
                         <Switch checked={distanceUnit === "mi"} onCheckedChange={(checked) => setDistanceUnit(checked ? "mi" : "km")} />
                         <span className={cn("text-xs font-medium", distanceUnit === "mi" ? "text-primary" : "text-muted-foreground")}>Miles</span>
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="font-medium text-sm">Weight Unit</p>
+                        <p className="text-xs text-muted-foreground">Display weights in kilograms or pounds</p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className={cn("text-xs font-medium", weightUnit === "kg" ? "text-primary" : "text-muted-foreground")}>KG</span>
+                        <Switch checked={weightUnit === "lbs"} onCheckedChange={(checked) => setWeightUnit(checked ? "lbs" : "kg")} />
+                        <span className={cn("text-xs font-medium", weightUnit === "lbs" ? "text-primary" : "text-muted-foreground")}>LBS</span>
                       </div>
                     </div>
                   </CardContent>

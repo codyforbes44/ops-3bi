@@ -28,6 +28,7 @@ import React from "react";
 import { cn } from "@/lib/utils";
 import MaintenanceCalendar from "@/components/fleet/MaintenanceCalendar";
 import { useDistanceUnit } from "@/hooks/useDistanceUnit";
+import { useWeightUnit } from "@/hooks/useWeightUnit";
 
 const INITIAL_FORM: Partial<VehicleInsert> = { name: "", license_plate: "", type: "van", capacity_kg: 1000, fuel_type: "diesel", make: "", model: "" };
 const statusFilters = ["all", "available", "en_route", "maintenance", "offline"] as const;
@@ -41,7 +42,7 @@ const statusIndicator = {
 
 const fuelLevel = () => Math.round(30 + Math.random() * 70); // mock
 
-const makeColumns = (formatDistanceShort: (km: number | null | undefined) => string): Column<Vehicle>[] => [
+const makeColumns = (formatDistanceShort: (km: number | null | undefined) => string, formatWeight: (kg: number | null | undefined) => string): Column<Vehicle>[] => [
   { header: "Vehicle", cell: (v) => (
     <div className="flex items-center gap-2">
       <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
@@ -55,7 +56,7 @@ const makeColumns = (formatDistanceShort: (km: number | null | undefined) => str
   )},
   { header: "Plate", cell: (v) => <span className="font-mono text-sm">{v.license_plate}</span> },
   { header: "Type", cell: (v) => <span className="capitalize text-sm">{v.type}</span> },
-  { header: "Capacity", cell: (v) => <span className="text-sm">{v.capacity_kg} kg</span> },
+  { header: "Capacity", cell: (v) => <span className="text-sm">{formatWeight(v.capacity_kg)}</span> },
   { header: "Mileage", cell: (v) => <span className="text-sm">{formatDistanceShort(v.mileage_km ? Number(v.mileage_km) : null)}</span> },
   { header: "Status", cell: (v) => <StatusBadge status={v.status} /> },
 ];
@@ -82,7 +83,8 @@ const Fleet = () => {
   const addVehicle = useAddVehicle();
   const predictMaintenance = usePredictMaintenance();
   const { formatDistanceShort } = useDistanceUnit();
-  const columns = useMemo(() => makeColumns(formatDistanceShort), [formatDistanceShort]);
+  const { formatWeight, weightLabel } = useWeightUnit();
+  const columns = useMemo(() => makeColumns(formatDistanceShort, formatWeight), [formatDistanceShort, formatWeight]);
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<Partial<VehicleInsert>>(INITIAL_FORM);
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
@@ -194,7 +196,7 @@ const Fleet = () => {
                   <SelectContent>{VEHICLE_TYPES.map((t) => <SelectItem key={t} value={t} className="capitalize">{t}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
-              <div className="space-y-1.5"><Label className="text-xs">Capacity (kg)</Label><Input type="number" value={form.capacity_kg || ""} onChange={(e) => setForm({ ...form, capacity_kg: Number(e.target.value) })} /></div>
+              <div className="space-y-1.5"><Label className="text-xs">Capacity ({weightLabel})</Label><Input type="number" value={form.capacity_kg || ""} onChange={(e) => setForm({ ...form, capacity_kg: Number(e.target.value) })} /></div>
               <div className="space-y-1.5">
                 <Label className="text-xs">Fuel</Label>
                 <Select value={form.fuel_type || "diesel"} onValueChange={(v) => setForm({ ...form, fuel_type: v })}>

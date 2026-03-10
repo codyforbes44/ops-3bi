@@ -1,41 +1,25 @@
-import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { toast } from "sonner";
 import { Package, AlertTriangle, ArrowRight } from "lucide-react";
+import { useERPLowStock, useERPPendingOrderCount } from "@/hooks/useERP";
+import type { ERPInventory } from "@/types";
+import React from "react";
+
+const LowStockItem = React.memo(({ item }: { item: ERPInventory }) => (
+  <div className="flex items-center justify-between p-2 rounded bg-warning/10 text-sm">
+    <div>
+      <span className="font-medium">{item.product_name}</span>
+      <span className="text-muted-foreground ml-2">({item.sku})</span>
+    </div>
+    <Badge variant="destructive">{item.quantity_on_hand}/{item.reorder_level}</Badge>
+  </div>
+));
+LowStockItem.displayName = "LowStockItem";
 
 const ERPInventoryWidget = () => {
-  const { user } = useAuth();
-  const [lowStock, setLowStock] = useState<any[]>([]);
-  const [pendingOrders, setPendingOrders] = useState(0);
-
-  useEffect(() => {
-    const fetchData = async () => {
-      const { data: inventory } = await supabase
-        .from("erp_inventory")
-        .select("*")
-        .eq("is_test", false)
-        .order("synced_at", { ascending: false })
-        .limit(100);
-
-      if (inventory) {
-        setLowStock(inventory.filter((i) => i.quantity_on_hand < i.reorder_level && i.reorder_level > 0));
-      }
-
-      const { count } = await supabase
-        .from("erp_orders")
-        .select("id", { count: "exact", head: true })
-        .eq("is_test", false)
-        .eq("status", "pending");
-
-      setPendingOrders(count || 0);
-    };
-
-    fetchData();
-  }, []);
+  const { data: lowStock = [] } = useERPLowStock();
+  const { data: pendingOrders = 0 } = useERPPendingOrderCount();
 
   if (lowStock.length === 0 && pendingOrders === 0) return null;
 
@@ -60,15 +44,7 @@ const ERPInventoryWidget = () => {
             <p className="text-sm font-medium flex items-center gap-1 text-warning">
               <AlertTriangle className="h-4 w-4" /> Low Stock Alerts
             </p>
-            {lowStock.slice(0, 5).map((item) => (
-              <div key={item.id} className="flex items-center justify-between p-2 rounded bg-warning/10 text-sm">
-                <div>
-                  <span className="font-medium">{item.product_name}</span>
-                  <span className="text-muted-foreground ml-2">({item.sku})</span>
-                </div>
-                <Badge variant="destructive">{item.quantity_on_hand}/{item.reorder_level}</Badge>
-              </div>
-            ))}
+            {lowStock.slice(0, 5).map((item) => <LowStockItem key={item.id} item={item} />)}
           </div>
         )}
       </CardContent>

@@ -1,6 +1,5 @@
-import { useEffect, useState } from "react";
+import { useState, useCallback } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import PageHeader from "@/components/layout/PageHeader";
 import { ResponsiveTable, Column } from "@/components/ui/responsive-table";
@@ -13,78 +12,61 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { Plus, Package, Boxes } from "lucide-react";
+import { useERPConnections, useERPInventory, useERPOrders, useConvertERPOrder } from "@/hooks/useERP";
+import type { ERPInventory, ERPOrder } from "@/types";
+
+const inventoryColumns: Column<ERPInventory>[] = [
+  { header: "SKU", cell: (i) => <span className="font-mono text-sm">{i.sku}</span> },
+  { header: "Product", accessorKey: "product_name" },
+  { header: "Qty", accessorKey: "quantity_on_hand" },
+  { header: "Reorder", accessorKey: "reorder_level" },
+  { header: "Warehouse", cell: (i) => i.warehouse_location || "—" },
+  { header: "Cost", cell: (i) => `$${Number(i.unit_cost).toFixed(2)}` },
+  { header: "Status", cell: (i) => i.quantity_on_hand < i.reorder_level && i.reorder_level > 0 ? <Badge variant="destructive">Low Stock</Badge> : <Badge variant="default">In Stock</Badge> },
+];
+
+const orderColumns: Column<ERPOrder>[] = [
+  { header: "Order #", cell: (o) => <span className="font-mono text-sm">{o.order_number || o.external_id || "—"}</span> },
+  { header: "Type", cell: (o) => <span className="capitalize">{o.order_type}</span> },
+  { header: "Status", cell: (o) => <Badge variant={o.status === "pending" ? "secondary" : "default"}>{o.status}</Badge> },
+  { header: "Value", cell: (o) => `$${Number(o.total_value).toFixed(2)}` },
+  { header: "Priority", cell: (o) => <Badge variant={o.priority === "urgent" ? "destructive" : "secondary"}>{o.priority}</Badge> },
+];
 
 const ERP = () => {
   const { user } = useAuth();
-  const [connections, setConnections] = useState<any[]>([]);
-  const [inventory, setInventory] = useState<any[]>([]);
-  const [orders, setOrders] = useState<any[]>([]);
+  const { data: connections = [], refetch: refetchConnections } = useERPConnections();
+  const { data: inventory = [] } = useERPInventory();
+  const { data: orders = [] } = useERPOrders();
+  const convertOrder = useConvertERPOrder();
   const [wizardOpen, setWizardOpen] = useState(false);
 
-  const fetchAll = async () => {
-    const [c, i, o] = await Promise.all([
-      supabase.from("erp_connections").select("*").order("created_at", { ascending: false }),
-      supabase.from("erp_inventory").select("*").order("synced_at", { ascending: false }).limit(50),
-      supabase.from("erp_orders").select("*").order("synced_at", { ascending: false }).limit(50),
-    ]);
-    if (c.data) setConnections(c.data);
-    if (i.data) setInventory(i.data);
-    if (o.data) setOrders(o.data);
-  };
+  const handleRefresh = useCallback(() => {
+    refetchConnections();
+  }, [refetchConnections]);
 
-  useEffect(() => { fetchAll(); }, []);
-
-  const convertToShipment = async (order: any) => {
+  const handleConvertToShipment = useCallback(async (order: ERPOrder) => {
     try {
-      await supabase.from("shipments").insert({
-        origin_address: "Warehouse",
-        destination_address: order.shipping_address || "TBD",
-        cargo_type: "erp_order",
-        priority: order.priority,
-        notes: `ERP Order: ${order.order_number || order.id}`,
-        created_by: user?.id || null,
-      });
-      await supabase.from("erp_orders").update({ status: "processing" }).eq("id", order.id);
+      await convertOrder.mutateAsync({ order, userId: user?.id });
       toast.success("Shipment created");
-      fetchAll();
-    } catch (e: any) {
-      toast.error(e.message);
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Conversion failed");
     }
-  };
-
-  const inventoryColumns: Column<any>[] = [
-    { header: "SKU", cell: (i) => <span className="font-mono text-sm">{i.sku}</span> },
-    { header: "Product", accessorKey: "product_name" },
-    { header: "Qty", accessorKey: "quantity_on_hand" },
-    { header: "Reorder", accessorKey: "reorder_level" },
-    { header: "Warehouse", cell: (i) => i.warehouse_location || "—" },
-    { header: "Cost", cell: (i) => `$${Number(i.unit_cost).toFixed(2)}` },
-    { header: "Status", cell: (i) => i.quantity_on_hand < i.reorder_level && i.reorder_level > 0 ? <Badge variant="destructive">Low Stock</Badge> : <Badge variant="default">In Stock</Badge> },
-  ];
-
-  const orderColumns: Column<any>[] = [
-    { header: "Order #", cell: (o) => <span className="font-mono text-sm">{o.order_number || o.external_id || "—"}</span> },
-    { header: "Type", cell: (o) => <span className="capitalize">{o.order_type}</span> },
-    { header: "Status", cell: (o) => <Badge variant={o.status === "pending" ? "secondary" : "default"}>{o.status}</Badge> },
-    { header: "Value", cell: (o) => `$${Number(o.total_value).toFixed(2)}` },
-    { header: "Priority", cell: (o) => <Badge variant={o.priority === "urgent" ? "destructive" : "secondary"}>{o.priority}</Badge> },
-  ];
+  }, [convertOrder, user?.id]);
 
   return (
     <DashboardLayout>
-      <ERPSetupWizard open={wizardOpen} onClose={() => setWizardOpen(false)} onCreated={fetchAll} />
+      <ERPSetupWizard open={wizardOpen} onClose={() => setWizardOpen(false)} onCreated={handleRefresh} />
       <div className="space-y-5 sm:space-y-6">
         <PageHeader
           title="ERP Integrations"
           subtitle="Connect SAP, Oracle, Dynamics, NetSuite via webhooks"
-          actions={
-            <Button onClick={() => setWizardOpen(true)}><Plus className="h-4 w-4 mr-1" /> Connect ERP</Button>
-          }
+          actions={<Button onClick={() => setWizardOpen(true)}><Plus className="h-4 w-4 mr-1" /> Connect ERP</Button>}
         />
 
         {connections.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {connections.map((c) => <ERPConnectionCard key={c.id} connection={c} onRefresh={fetchAll} />)}
+            {connections.map((c) => <ERPConnectionCard key={c.id} connection={c} onRefresh={handleRefresh} />)}
           </div>
         ) : (
           <Card>
@@ -125,7 +107,7 @@ const ERP = () => {
                     emptyMessage="No orders synced yet"
                     mobileAction={(order) =>
                       order.status === "pending" ? (
-                        <Button size="sm" variant="outline" className="w-full" onClick={() => convertToShipment(order)}>
+                        <Button size="sm" variant="outline" className="w-full" onClick={() => handleConvertToShipment(order)}>
                           → Shipment
                         </Button>
                       ) : null

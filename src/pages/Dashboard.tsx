@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState, useCallback, useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import KPICard from "@/components/dashboard/KPICard";
@@ -6,135 +6,97 @@ import StatusBadge from "@/components/dashboard/StatusBadge";
 import OnboardingWizard from "@/components/onboarding/OnboardingWizard";
 import PageHeader from "@/components/layout/PageHeader";
 import { ResponsiveTable, Column } from "@/components/ui/responsive-table";
-import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Truck, Package, Map, DollarSign, Clock, Leaf, TrendingUp, Wrench, Users, Loader2, ChevronDown } from "lucide-react";
-import { Skeleton } from "@/components/ui/skeleton";
-import { EmptyState } from "@/components/ui/empty-state";
-import { TableSkeleton, KPIGridSkeleton } from "@/components/ui/page-skeletons";
+import { KPIGridSkeleton } from "@/components/ui/page-skeletons";
 import { DataCard } from "@/components/ui/data-card";
 import { toast } from "sonner";
 import CRMOrdersWidget from "@/components/crm/CRMOrdersWidget";
 import ERPInventoryWidget from "@/components/erp/ERPInventoryWidget";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useDashboardStats, useRecentShipments, useMaintenanceAlerts, useOnboardingProgress, useChurnPrediction } from "@/hooks/useDashboard";
+import type { Shipment, ChurnPrediction } from "@/types";
+
+const shipmentColumns: Column<Shipment>[] = [
+  { header: "Reference", accessorKey: "reference_number", className: "font-mono text-sm" },
+  { header: "Origin", accessorKey: "origin_address", className: "max-w-[200px] truncate" },
+  { header: "Destination", accessorKey: "destination_address", className: "max-w-[200px] truncate" },
+  { header: "Status", cell: (s) => <StatusBadge status={s.status} /> },
+  { header: "Priority", cell: (s) => <StatusBadge status={s.priority} /> },
+];
+
+const ChurnPredictionItem = ({ prediction }: { prediction: ChurnPrediction }) => (
+  <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
+    <div className="space-y-1 min-w-0">
+      <p className="font-medium text-sm truncate">{prediction.name}</p>
+      <p className="text-xs text-muted-foreground">{prediction.reason}</p>
+      <p className="text-xs text-primary">{prediction.recommended_action}</p>
+    </div>
+    <Badge
+      variant={prediction.risk_score === "high" ? "destructive" : prediction.risk_score === "medium" ? "default" : "secondary"}
+      className="shrink-0 ml-2"
+    >
+      {prediction.risk_score}
+    </Badge>
+  </div>
+);
 
 const Dashboard = () => {
-  const { user, roles, profile } = useAuth();
-  const isAdmin = roles.includes("admin");
-  const isDispatcher = roles.includes("dispatcher");
-  const isDriver = roles.includes("driver");
+  const { user, profile } = useAuth();
   const isMobile = useIsMobile();
 
-  const [stats, setStats] = useState({ vehicles: 0, shipments: 0, deliveries: 0, routes: 0 });
-  const [recentShipments, setRecentShipments] = useState<any[]>([]);
+  const { data: stats, isLoading: loadingStats } = useDashboardStats();
+  const { data: recentShipments = [], isLoading: loadingShipments, error: shipmentsError, refetch: refetchShipments } = useRecentShipments();
+  const { data: maintenanceAlerts = [] } = useMaintenanceAlerts();
+  const { data: onboardingProgress } = useOnboardingProgress(user?.id);
+  const churnMutation = useChurnPrediction();
+
   const [showOnboarding, setShowOnboarding] = useState(false);
-  const [maintenanceAlerts, setMaintenanceAlerts] = useState<any[]>([]);
-  const [loadingStats, setLoadingStats] = useState(true);
-  const [loadingShipments, setLoadingShipments] = useState(true);
-  const [shipmentsError, setShipmentsError] = useState<string | null>(null);
-  const [churnPredictions, setChurnPredictions] = useState<any[]>([]);
-  const [loadingChurn, setLoadingChurn] = useState(false);
   const [maintenanceOpen, setMaintenanceOpen] = useState(!isMobile);
   const [churnOpen, setChurnOpen] = useState(!isMobile);
   const [crmOpen, setCrmOpen] = useState(!isMobile);
   const [erpOpen, setErpOpen] = useState(!isMobile);
 
-  useEffect(() => {
-    if (user) {
-      supabase
-        .from("profiles")
-        .select("onboarding_progress")
-        .eq("id", user.id)
-        .single()
-        .then(({ data }) => {
-          const progress = data?.onboarding_progress as any;
-          if (!progress || !progress.completed) setShowOnboarding(true);
-        });
+  const showOnboardingWizard = useMemo(() => {
+    if (showOnboarding) return true;
+    if (!onboardingProgress) return false;
+    return !onboardingProgress.completed;
+  }, [onboardingProgress, showOnboarding]);
+
+  const handleAnalyzeChurn = useCallback(async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    try {
+      await churnMutation.mutateAsync();
+      setChurnOpen(true);
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to load predictions");
     }
-  }, [user]);
+  }, [churnMutation]);
 
-  useEffect(() => {
-    const fetchStats = async () => {
-      const [v, s, d, r] = await Promise.all([
-        supabase.from("vehicles").select("id", { count: "exact", head: true }),
-        supabase.from("shipments").select("id", { count: "exact", head: true }),
-        supabase.from("deliveries").select("id", { count: "exact", head: true }),
-        supabase.from("routes").select("id", { count: "exact", head: true }),
-      ]);
-      setStats({ vehicles: v.count || 0, shipments: s.count || 0, deliveries: d.count || 0, routes: r.count || 0 });
-      setLoadingStats(false);
-    };
-
-    const fetchRecent = async () => {
-      setShipmentsError(null);
-      const { data, error } = await supabase.from("shipments").select("*").order("created_at", { ascending: false }).limit(5);
-      if (error) { setShipmentsError(error.message); }
-      else if (data) { setRecentShipments(data); }
-      setLoadingShipments(false);
-    };
-
-    const fetchMaintenanceAlerts = async () => {
-      const { data } = await supabase
-        .from("vehicles")
-        .select("id, name, next_maintenance_date, mileage_km, status")
-        .not("next_maintenance_date", "is", null)
-        .order("next_maintenance_date", { ascending: true })
-        .limit(5);
-      if (data) setMaintenanceAlerts(data.filter((v) => {
-        if (!v.next_maintenance_date) return false;
-        return new Date(v.next_maintenance_date).getTime() - Date.now() < 14 * 24 * 60 * 60 * 1000;
-      }));
-    };
-
-    fetchStats();
-    fetchRecent();
-    fetchMaintenanceAlerts();
-
-    const channel = supabase
-      .channel("dashboard-realtime")
-      .on("postgres_changes", { event: "*", schema: "public", table: "shipments" }, () => { fetchStats(); fetchRecent(); })
-      .on("postgres_changes", { event: "*", schema: "public", table: "vehicles" }, () => { fetchStats(); fetchMaintenanceAlerts(); })
-      .on("postgres_changes", { event: "*", schema: "public", table: "deliveries" }, () => fetchStats())
-      .subscribe();
-
-    return () => { supabase.removeChannel(channel); };
-  }, []);
-
-  const shipmentColumns: Column<any>[] = [
-    { header: "Reference", accessorKey: "reference_number", className: "font-mono text-sm" },
-    { header: "Origin", accessorKey: "origin_address", className: "max-w-[200px] truncate" },
-    { header: "Destination", accessorKey: "destination_address", className: "max-w-[200px] truncate" },
-    { header: "Status", cell: (s) => <StatusBadge status={s.status} /> },
-    { header: "Priority", cell: (s) => <StatusBadge status={s.priority} /> },
-  ];
+  const safeStats = stats ?? { vehicles: 0, shipments: 0, deliveries: 0, routes: 0 };
 
   return (
     <DashboardLayout>
-      <OnboardingWizard open={showOnboarding} onComplete={() => setShowOnboarding(false)} />
+      <OnboardingWizard open={showOnboardingWizard} onComplete={() => setShowOnboarding(false)} />
       <div className="space-y-5 sm:space-y-6">
-        <PageHeader
-          title="Operations Dashboard"
-          subtitle={`Welcome back, ${profile?.full_name || "User"}`}
-        />
+        <PageHeader title="Operations Dashboard" subtitle={`Welcome back, ${profile?.full_name || "User"}`} />
 
-        {/* KPI Grid */}
         {loadingStats ? (
           <KPIGridSkeleton />
         ) : (
           <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
             <div className="flex gap-4 sm:grid sm:grid-cols-2 lg:grid-cols-4 min-w-max sm:min-w-0">
-              <KPICard title="Active Vehicles" value={stats.vehicles} icon={Truck} variant="primary" trend={{ value: 12, isPositive: true }} />
-              <KPICard title="Total Shipments" value={stats.shipments} icon={Package} variant="default" trend={{ value: 8, isPositive: true }} />
-              <KPICard title="Deliveries" value={stats.deliveries} icon={Map} variant="success" trend={{ value: 15, isPositive: true }} />
-              <KPICard title="Active Routes" value={stats.routes} icon={TrendingUp} variant="warning" />
+              <KPICard title="Active Vehicles" value={safeStats.vehicles} icon={Truck} variant="primary" trend={{ value: 12, isPositive: true }} />
+              <KPICard title="Total Shipments" value={safeStats.shipments} icon={Package} variant="default" trend={{ value: 8, isPositive: true }} />
+              <KPICard title="Deliveries" value={safeStats.deliveries} icon={Map} variant="success" trend={{ value: 15, isPositive: true }} />
+              <KPICard title="Active Routes" value={safeStats.routes} icon={TrendingUp} variant="warning" />
             </div>
           </div>
         )}
 
-        {/* Admin KPIs */}
         <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
           <div className="flex gap-4 sm:grid sm:grid-cols-3 min-w-max sm:min-w-0">
             <KPICard title="Est. Fuel Savings" value="$12,450" icon={DollarSign} variant="success" subtitle="This month" trend={{ value: 18, isPositive: true }} />
@@ -143,7 +105,6 @@ const Dashboard = () => {
           </div>
         </div>
 
-        {/* Maintenance Alerts */}
         {maintenanceAlerts.length > 0 && (
           <Collapsible open={maintenanceOpen} onOpenChange={setMaintenanceOpen}>
             <Card className="border-warning/50">
@@ -174,7 +135,6 @@ const Dashboard = () => {
           </Collapsible>
         )}
 
-        {/* User Health / Churn */}
         <Collapsible open={churnOpen} onOpenChange={setChurnOpen}>
           <Card>
             <CollapsibleTrigger asChild>
@@ -184,26 +144,8 @@ const Dashboard = () => {
                     <Users className="h-5 w-5" /> User Health
                     <ChevronDown className={`h-4 w-4 transition-transform ${churnOpen ? "rotate-180" : ""}`} />
                   </CardTitle>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={async (e) => {
-                      e.stopPropagation();
-                      setLoadingChurn(true);
-                      try {
-                        const { data, error } = await supabase.functions.invoke("churn-prediction");
-                        if (error) throw error;
-                        setChurnPredictions(data?.predictions || []);
-                        setChurnOpen(true);
-                      } catch (e: any) {
-                        toast.error(e.message || "Failed to load predictions");
-                      } finally {
-                        setLoadingChurn(false);
-                      }
-                    }}
-                    disabled={loadingChurn}
-                  >
-                    {loadingChurn ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}
+                  <Button size="sm" variant="outline" onClick={handleAnalyzeChurn} disabled={churnMutation.isPending}>
+                    {churnMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}
                     Analyze
                   </Button>
                 </div>
@@ -211,22 +153,11 @@ const Dashboard = () => {
             </CollapsibleTrigger>
             <CollapsibleContent>
               <CardContent>
-                {churnPredictions.length === 0 ? (
+                {!churnMutation.data || churnMutation.data.length === 0 ? (
                   <p className="text-center text-muted-foreground py-4 text-sm">Click Analyze to run AI churn prediction</p>
                 ) : (
                   <div className="space-y-2">
-                    {churnPredictions.map((p, i) => (
-                      <div key={i} className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
-                        <div className="space-y-1 min-w-0">
-                          <p className="font-medium text-sm truncate">{p.name}</p>
-                          <p className="text-xs text-muted-foreground">{p.reason}</p>
-                          <p className="text-xs text-primary">{p.recommended_action}</p>
-                        </div>
-                        <Badge variant={p.risk_score === "high" ? "destructive" : p.risk_score === "medium" ? "default" : "secondary"} className="shrink-0 ml-2">
-                          {p.risk_score}
-                        </Badge>
-                      </div>
-                    ))}
+                    {churnMutation.data.map((p, i) => <ChurnPredictionItem key={i} prediction={p} />)}
                   </div>
                 )}
               </CardContent>
@@ -234,7 +165,6 @@ const Dashboard = () => {
           </Card>
         </Collapsible>
 
-        {/* CRM Orders Widget */}
         <Collapsible open={crmOpen} onOpenChange={setCrmOpen}>
           <CollapsibleTrigger asChild>
             <div className="flex items-center gap-2 cursor-pointer mb-1 sm:hidden">
@@ -247,7 +177,6 @@ const Dashboard = () => {
           </CollapsibleContent>
         </Collapsible>
 
-        {/* ERP Inventory Widget */}
         <Collapsible open={erpOpen} onOpenChange={setErpOpen}>
           <CollapsibleTrigger asChild>
             <div className="flex items-center gap-2 cursor-pointer mb-1 sm:hidden">
@@ -260,22 +189,17 @@ const Dashboard = () => {
           </CollapsibleContent>
         </Collapsible>
 
-        {/* Recent Shipments */}
         <DataCard
           icon={Package}
           title="Recent Shipments"
           loading={loadingShipments}
           isEmpty={recentShipments.length === 0}
-          error={shipmentsError}
-          onRetry={() => { setLoadingShipments(true); setShipmentsError(null); supabase.from("shipments").select("*").order("created_at", { ascending: false }).limit(5).then(({ data, error }) => { if (error) setShipmentsError(error.message); else if (data) setRecentShipments(data); setLoadingShipments(false); }); }}
+          error={shipmentsError?.message ?? null}
+          onRetry={() => refetchShipments()}
           emptyTitle="No shipments yet"
           emptyDescription="Create your first shipment to get started."
         >
-          <ResponsiveTable
-            data={recentShipments}
-            columns={shipmentColumns}
-            keyExtractor={(s) => s.id}
-          />
+          <ResponsiveTable data={recentShipments} columns={shipmentColumns} keyExtractor={(s) => s.id} />
         </DataCard>
       </div>
     </DashboardLayout>

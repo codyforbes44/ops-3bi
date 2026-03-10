@@ -1,9 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState, useCallback, useEffect } from "react";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import PageHeader from "@/components/layout/PageHeader";
 import { ResponsiveTable, Column } from "@/components/ui/responsive-table";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,61 +11,61 @@ import { toast } from "sonner";
 import { Settings as SettingsIcon, Key, ScrollText } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 import ReferralCard from "@/components/growth/ReferralCard";
+import { useUserSettings, useSaveProfile, useSaveSettings, useAuditLogs } from "@/hooks/useSettings";
+import type { AuditLog } from "@/types";
+
+const auditColumns: Column<AuditLog>[] = [
+  { header: "Action", cell: (l) => <span className="font-mono text-xs">{l.action}</span> },
+  { header: "Table", accessorKey: "table_name" },
+  { header: "Time", cell: (l) => <span className="text-muted-foreground">{new Date(l.created_at).toLocaleString()}</span> },
+];
 
 const Settings = () => {
   const { user, profile } = useAuth();
+  const { data: settings = [] } = useUserSettings(user?.id);
+  const { data: auditLogs = [] } = useAuditLogs();
+  const saveProfile = useSaveProfile();
+  const saveSettings = useSaveSettings();
+
   const [name, setName] = useState(profile?.full_name || "");
   const [company, setCompany] = useState(profile?.company || "");
   const [phone, setPhone] = useState(profile?.phone || "");
-  const [saving, setSaving] = useState(false);
   const [mapsApiKey, setMapsApiKey] = useState("");
   const [webhookUrl, setWebhookUrl] = useState("");
-  const [savingIntegrations, setSavingIntegrations] = useState(false);
-  const [auditLogs, setAuditLogs] = useState<any[]>([]);
 
   useEffect(() => {
-    if (user) {
-      supabase.from("user_settings").select("setting_key, setting_value").eq("user_id", user.id).then(({ data }) => {
-        data?.forEach((s) => {
-          if (s.setting_key === "google_maps_api_key") setMapsApiKey(s.setting_value || "");
-          if (s.setting_key === "webhook_url") setWebhookUrl(s.setting_value || "");
-        });
-      });
-      supabase.from("audit_logs").select("*").order("created_at", { ascending: false }).limit(20).then(({ data }) => {
-        if (data) setAuditLogs(data);
-      });
-    }
-  }, [user]);
+    settings.forEach((s) => {
+      if (s.setting_key === "google_maps_api_key") setMapsApiKey(s.setting_value || "");
+      if (s.setting_key === "webhook_url") setWebhookUrl(s.setting_value || "");
+    });
+  }, [settings]);
 
-  const handleSave = async () => {
+  const handleSave = useCallback(async () => {
     if (!user) return;
     if (!name.trim()) { toast.error("Name cannot be empty"); return; }
-    setSaving(true);
-    const { error } = await supabase.from("profiles").update({ full_name: name, company, phone }).eq("id", user.id);
-    if (error) toast.error(error.message);
-    else toast.success("Profile updated ✓");
-    setSaving(false);
-  };
-
-  const handleSaveIntegrations = async () => {
-    if (!user) return;
-    setSavingIntegrations(true);
-    const settings = [
-      { user_id: user.id, setting_key: "google_maps_api_key", setting_value: mapsApiKey },
-      { user_id: user.id, setting_key: "webhook_url", setting_value: webhookUrl },
-    ];
-    for (const s of settings) {
-      await supabase.from("user_settings").upsert(s, { onConflict: "user_id,setting_key" });
+    try {
+      await saveProfile.mutateAsync({ userId: user.id, updates: { full_name: name, company, phone } });
+      toast.success("Profile updated ✓");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to save");
     }
-    toast.success("Integration settings saved");
-    setSavingIntegrations(false);
-  };
+  }, [user, name, company, phone, saveProfile]);
 
-  const auditColumns: Column<any>[] = [
-    { header: "Action", cell: (l) => <span className="font-mono text-xs">{l.action}</span> },
-    { header: "Table", accessorKey: "table_name" },
-    { header: "Time", cell: (l) => <span className="text-muted-foreground">{new Date(l.created_at).toLocaleString()}</span> },
-  ];
+  const handleSaveIntegrations = useCallback(async () => {
+    if (!user) return;
+    try {
+      await saveSettings.mutateAsync({
+        userId: user.id,
+        settings: [
+          { key: "google_maps_api_key", value: mapsApiKey },
+          { key: "webhook_url", value: webhookUrl },
+        ],
+      });
+      toast.success("Integration settings saved");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to save");
+    }
+  }, [user, mapsApiKey, webhookUrl, saveSettings]);
 
   return (
     <DashboardLayout>
@@ -83,7 +82,7 @@ const Settings = () => {
             <div className="space-y-2"><Label>Full Name</Label><Input value={name} onChange={(e) => setName(e.target.value)} className="h-10" /></div>
             <div className="space-y-2"><Label>Company</Label><Input value={company} onChange={(e) => setCompany(e.target.value)} placeholder="Your company name" className="h-10" /></div>
             <div className="space-y-2"><Label>Phone</Label><Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+1 555-0123" className="h-10" /></div>
-            <Button onClick={handleSave} disabled={saving}>{saving ? "Saving..." : "Save Changes"}</Button>
+            <Button onClick={handleSave} disabled={saveProfile.isPending}>{saveProfile.isPending ? "Saving..." : "Save Changes"}</Button>
           </CardContent>
         </Card>
 
@@ -119,8 +118,8 @@ const Settings = () => {
               <Input value={webhookUrl} onChange={(e) => setWebhookUrl(e.target.value)} placeholder="https://your-service.com/webhook" className="h-10" />
               <p className="text-xs text-muted-foreground">Receive real-time delivery status updates</p>
             </div>
-            <Button onClick={handleSaveIntegrations} disabled={savingIntegrations}>
-              {savingIntegrations ? "Saving..." : "Save Integration Settings"}
+            <Button onClick={handleSaveIntegrations} disabled={saveSettings.isPending}>
+              {saveSettings.isPending ? "Saving..." : "Save Integration Settings"}
             </Button>
           </CardContent>
         </Card>

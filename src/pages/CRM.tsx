@@ -1,8 +1,7 @@
-import { useState, useEffect } from "react";
+import { useState, useCallback } from "react";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import PageHeader from "@/components/layout/PageHeader";
 import { ResponsiveTable, Column } from "@/components/ui/responsive-table";
-import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -10,36 +9,34 @@ import { Plus, Link2 } from "lucide-react";
 import CRMSetupWizard from "@/components/crm/CRMSetupWizard";
 import CRMConnectionCard from "@/components/crm/CRMConnectionCard";
 import CRMSyncLogs from "@/components/crm/CRMSyncLogs";
+import { useCRMConnections, useCRMContacts, useCRMOrders } from "@/hooks/useCRM";
+import type { CRMContact, CRMOrder } from "@/types";
+
+const contactColumns: Column<CRMContact>[] = [
+  { header: "Name", cell: (c) => <span className="font-medium">{c.name}</span> },
+  { header: "Email", cell: (c) => c.email || "—" },
+  { header: "Company", cell: (c) => c.company || "—" },
+  { header: "Priority", cell: (c) => <Badge variant={c.priority_level === "vip" ? "default" : c.priority_level === "enterprise" ? "destructive" : "secondary"}>{c.priority_level}</Badge> },
+  { header: "Synced", cell: (c) => <span className="text-muted-foreground text-sm">{new Date(c.synced_at).toLocaleString()}</span> },
+];
+
+const orderColumns: Column<CRMOrder>[] = [
+  { header: "Order #", cell: (o) => <span className="font-mono text-sm">{o.order_number || o.external_id || "—"}</span> },
+  { header: "Status", cell: (o) => <Badge variant="outline">{o.status}</Badge> },
+  { header: "Value", cell: (o) => o.total_value ? `$${o.total_value}` : "—" },
+  { header: "Priority", cell: (o) => <Badge variant="secondary">{o.priority}</Badge> },
+  { header: "Synced", cell: (o) => <span className="text-muted-foreground text-sm">{new Date(o.synced_at).toLocaleString()}</span> },
+];
 
 const CRM = () => {
-  const [connections, setConnections] = useState<any[]>([]);
-  const [contacts, setContacts] = useState<any[]>([]);
-  const [orders, setOrders] = useState<any[]>([]);
+  const { data: connections = [], refetch: refetchAll } = useCRMConnections();
+  const { data: contacts = [] } = useCRMContacts();
+  const { data: orders = [] } = useCRMOrders();
   const [wizardOpen, setWizardOpen] = useState(false);
 
-  const fetchAll = () => {
-    supabase.from("crm_connections").select("*").order("created_at", { ascending: false }).then(({ data }) => { if (data) setConnections(data); });
-    supabase.from("crm_contacts").select("*").order("synced_at", { ascending: false }).limit(20).then(({ data }) => { if (data) setContacts(data); });
-    supabase.from("crm_orders").select("*").order("synced_at", { ascending: false }).limit(20).then(({ data }) => { if (data) setOrders(data); });
-  };
-
-  useEffect(() => { fetchAll(); }, []);
-
-  const contactColumns: Column<any>[] = [
-    { header: "Name", cell: (c) => <span className="font-medium">{c.name}</span> },
-    { header: "Email", cell: (c) => c.email || "—" },
-    { header: "Company", cell: (c) => c.company || "—" },
-    { header: "Priority", cell: (c) => <Badge variant={c.priority_level === "vip" ? "default" : c.priority_level === "enterprise" ? "destructive" : "secondary"}>{c.priority_level}</Badge> },
-    { header: "Synced", cell: (c) => <span className="text-muted-foreground text-sm">{new Date(c.synced_at).toLocaleString()}</span> },
-  ];
-
-  const orderColumns: Column<any>[] = [
-    { header: "Order #", cell: (o) => <span className="font-mono text-sm">{o.order_number || o.external_id || "—"}</span> },
-    { header: "Status", cell: (o) => <Badge variant="outline">{o.status}</Badge> },
-    { header: "Value", cell: (o) => o.total_value ? `$${o.total_value}` : "—" },
-    { header: "Priority", cell: (o) => <Badge variant="secondary">{o.priority}</Badge> },
-    { header: "Synced", cell: (o) => <span className="text-muted-foreground text-sm">{new Date(o.synced_at).toLocaleString()}</span> },
-  ];
+  const handleCreated = useCallback(() => {
+    refetchAll();
+  }, [refetchAll]);
 
   return (
     <DashboardLayout>
@@ -47,12 +44,10 @@ const CRM = () => {
         <PageHeader
           title="CRM Integration"
           subtitle="Connect your CRM to sync contacts and orders"
-          actions={
-            <Button onClick={() => setWizardOpen(true)}><Plus className="h-4 w-4 mr-1" /> Add Connection</Button>
-          }
+          actions={<Button onClick={() => setWizardOpen(true)}><Plus className="h-4 w-4 mr-1" /> Add Connection</Button>}
         />
 
-        <CRMSetupWizard open={wizardOpen} onClose={() => setWizardOpen(false)} onCreated={fetchAll} />
+        <CRMSetupWizard open={wizardOpen} onClose={() => setWizardOpen(false)} onCreated={handleCreated} />
 
         {connections.length === 0 ? (
           <Card>
@@ -65,7 +60,7 @@ const CRM = () => {
           </Card>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {connections.map((conn) => <CRMConnectionCard key={conn.id} connection={conn} onRefresh={fetchAll} />)}
+            {connections.map((conn) => <CRMConnectionCard key={conn.id} connection={conn} onRefresh={handleCreated} />)}
           </div>
         )}
 

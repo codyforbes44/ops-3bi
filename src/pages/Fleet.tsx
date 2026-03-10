@@ -1,11 +1,10 @@
-import { useEffect, useState } from "react";
+import { useState, useCallback, useMemo } from "react";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import StatusBadge from "@/components/dashboard/StatusBadge";
 import PageHeader from "@/components/layout/PageHeader";
 import { ResponsiveTable, Column } from "@/components/ui/responsive-table";
 import { AdaptiveDialog } from "@/components/ui/adaptive-dialog";
 import { DataCard } from "@/components/ui/data-card";
-import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,66 +13,63 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { Plus, Truck, Wrench, Sparkles, Loader2 } from "lucide-react";
-import type { Tables, TablesInsert } from "@/integrations/supabase/types";
+import { useVehicles, useAddVehicle, usePredictMaintenance } from "@/hooks/useVehicles";
+import { impactVariant, VEHICLE_TYPES } from "@/lib/constants";
+import type { Vehicle, VehicleInsert, MaintenancePrediction } from "@/types";
+import React from "react";
+
+const INITIAL_FORM: Partial<VehicleInsert> = { name: "", license_plate: "", type: "van", capacity_kg: 1000 };
+
+const columns: Column<Vehicle>[] = [
+  { header: "Name", cell: (v) => <span className="font-medium">{v.name}</span> },
+  { header: "Plate", cell: (v) => <span className="font-mono text-sm">{v.license_plate}</span> },
+  { header: "Type", cell: (v) => <span className="capitalize">{v.type}</span> },
+  { header: "Capacity", cell: (v) => `${v.capacity_kg} kg` },
+  { header: "Mileage", cell: (v) => v.mileage_km ? `${v.mileage_km} km` : "—" },
+  { header: "Status", cell: (v) => <StatusBadge status={v.status} /> },
+];
+
+const PredictionItem = React.memo(({ prediction }: { prediction: MaintenancePrediction }) => (
+  <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50 gap-3">
+    <div className="space-y-1 min-w-0">
+      <div className="flex items-center gap-2 flex-wrap">
+        <p className="font-medium text-sm">{prediction.vehicle_name}</p>
+        <Badge variant={impactVariant(prediction.urgency)} className="text-xs">{prediction.urgency}</Badge>
+      </div>
+      <p className="text-sm text-muted-foreground">{prediction.predicted_issue}</p>
+      <p className="text-xs text-muted-foreground">{prediction.recommended_action} • ~{prediction.estimated_days_until_service} days</p>
+    </div>
+  </div>
+));
+PredictionItem.displayName = "PredictionItem";
 
 const Fleet = () => {
-  const [vehicles, setVehicles] = useState<Tables<"vehicles">[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [fetchError, setFetchError] = useState<string | null>(null);
+  const { data: vehicles = [], isLoading, error, refetch } = useVehicles();
+  const addVehicle = useAddVehicle();
+  const predictMaintenance = usePredictMaintenance();
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState<Partial<TablesInsert<"vehicles">>>({ name: "", license_plate: "", type: "van", capacity_kg: 1000 });
-  const [predictions, setPredictions] = useState<any[]>([]);
-  const [loadingPredictions, setLoadingPredictions] = useState(false);
+  const [form, setForm] = useState<Partial<VehicleInsert>>(INITIAL_FORM);
 
-  const fetchVehicles = async () => {
-    setLoading(true);
-    setFetchError(null);
-    const { data, error } = await supabase.from("vehicles").select("*").order("created_at", { ascending: false });
-    if (error) { setFetchError(error.message); }
-    else if (data) { setVehicles(data); }
-    setLoading(false);
-  };
-
-  useEffect(() => {
-    fetchVehicles();
-    const channel = supabase.channel("fleet-realtime").on("postgres_changes", { event: "*", schema: "public", table: "vehicles" }, () => fetchVehicles()).subscribe();
-    return () => { supabase.removeChannel(channel); };
-  }, []);
-
-  const handleAdd = async () => {
+  const handleAdd = useCallback(async () => {
     if (!form.name || !form.license_plate) { toast.error("Name and license plate required"); return; }
-    const { error } = await supabase.from("vehicles").insert(form as TablesInsert<"vehicles">);
-    if (error) toast.error(error.message);
-    else { toast.success("Vehicle added"); setOpen(false); setForm({ name: "", license_plate: "", type: "van", capacity_kg: 1000 }); fetchVehicles(); }
-  };
-
-  const handlePredictMaintenance = async () => {
-    if (vehicles.length === 0) { toast.info("Add vehicles first"); return; }
-    setLoadingPredictions(true);
     try {
-      const { data, error } = await supabase.functions.invoke("predict-maintenance");
-      if (error) throw error;
-      if (data?.error) { toast.error(data.error); return; }
-      setPredictions(data.predictions || []);
-    } catch (e: any) {
-      toast.error(e.message || "Prediction failed");
-    } finally {
-      setLoadingPredictions(false);
+      await addVehicle.mutateAsync(form as VehicleInsert);
+      toast.success("Vehicle added");
+      setOpen(false);
+      setForm(INITIAL_FORM);
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to add vehicle");
     }
-  };
+  }, [form, addVehicle]);
 
-  const urgencyColor = (u: string) => {
-    switch (u) { case "critical": return "destructive"; case "warning": return "default"; default: return "secondary"; }
-  };
-
-  const columns: Column<Tables<"vehicles">>[] = [
-    { header: "Name", cell: (v) => <span className="font-medium">{v.name}</span> },
-    { header: "Plate", cell: (v) => <span className="font-mono text-sm">{v.license_plate}</span> },
-    { header: "Type", cell: (v) => <span className="capitalize">{v.type}</span> },
-    { header: "Capacity", cell: (v) => `${v.capacity_kg} kg` },
-    { header: "Mileage", cell: (v) => v.mileage_km ? `${v.mileage_km} km` : "—" },
-    { header: "Status", cell: (v) => <StatusBadge status={v.status} /> },
-  ];
+  const handlePredictMaintenance = useCallback(async () => {
+    if (vehicles.length === 0) { toast.info("Add vehicles first"); return; }
+    try {
+      await predictMaintenance.mutateAsync();
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Prediction failed");
+    }
+  }, [vehicles.length, predictMaintenance]);
 
   return (
     <DashboardLayout>
@@ -83,8 +79,8 @@ const Fleet = () => {
           subtitle="Manage your vehicles and fleet"
           actions={
             <>
-              <Button variant="outline" size="sm" onClick={handlePredictMaintenance} disabled={loadingPredictions}>
-                {loadingPredictions ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Sparkles className="h-4 w-4 mr-2" />}
+              <Button variant="outline" size="sm" onClick={handlePredictMaintenance} disabled={predictMaintenance.isPending}>
+                {predictMaintenance.isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Sparkles className="h-4 w-4 mr-2" />}
                 <span className="hidden sm:inline">Predict Maintenance</span>
                 <span className="sm:hidden">Predict</span>
               </Button>
@@ -103,21 +99,17 @@ const Fleet = () => {
                 <Select value={form.type || "van"} onValueChange={(v) => setForm({ ...form, type: v })}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="van">Van</SelectItem>
-                    <SelectItem value="truck">Truck</SelectItem>
-                    <SelectItem value="motorcycle">Motorcycle</SelectItem>
-                    <SelectItem value="car">Car</SelectItem>
+                    {VEHICLE_TYPES.map((t) => <SelectItem key={t} value={t} className="capitalize">{t}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-2"><Label>Capacity (kg)</Label><Input type="number" value={form.capacity_kg || ""} onChange={(e) => setForm({ ...form, capacity_kg: Number(e.target.value) })} /></div>
             </div>
-            <Button onClick={handleAdd} className="w-full">Add Vehicle</Button>
+            <Button onClick={handleAdd} className="w-full" disabled={addVehicle.isPending}>Add Vehicle</Button>
           </div>
         </AdaptiveDialog>
 
-        {/* Predictive Maintenance Alerts */}
-        {predictions.length > 0 && (
+        {predictMaintenance.data && predictMaintenance.data.length > 0 && (
           <Card className="border-primary/30">
             <CardHeader>
               <CardTitle className="font-display text-lg flex items-center gap-2">
@@ -125,18 +117,7 @@ const Fleet = () => {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
-              {predictions.map((p, i) => (
-                <div key={i} className="flex items-center justify-between p-3 rounded-lg bg-muted/50 gap-3">
-                  <div className="space-y-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <p className="font-medium text-sm">{p.vehicle_name}</p>
-                      <Badge variant={urgencyColor(p.urgency) as any} className="text-xs">{p.urgency}</Badge>
-                    </div>
-                    <p className="text-sm text-muted-foreground">{p.predicted_issue}</p>
-                    <p className="text-xs text-muted-foreground">{p.recommended_action} • ~{p.estimated_days_until_service} days</p>
-                  </div>
-                </div>
-              ))}
+              {predictMaintenance.data.map((p, i) => <PredictionItem key={i} prediction={p} />)}
             </CardContent>
           </Card>
         )}
@@ -145,10 +126,10 @@ const Fleet = () => {
           icon={Truck}
           title="Vehicles"
           count={vehicles.length}
-          loading={loading}
+          loading={isLoading}
           isEmpty={vehicles.length === 0}
-          error={fetchError}
-          onRetry={fetchVehicles}
+          error={error?.message ?? null}
+          onRetry={() => refetch()}
           emptyTitle="No vehicles yet"
           emptyDescription="Add your first vehicle to start managing your fleet."
           emptyActionLabel="Add Vehicle"

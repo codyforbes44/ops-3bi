@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { MAPBOX_TOKEN } from "@/lib/mapbox";
 import { useVehicleTracking, type TrackedVehicle } from "@/hooks/useVehicleTracking";
 import { useMapboxStyle } from "@/hooks/useMapboxTheme";
+import VehicleListPanel from "./VehicleListPanel";
 
 interface DeliveryPin {
   id: string;

@@ -141,7 +141,7 @@ const ERPSetupWizard = ({ open, onClose, onCreated }: Props) => {
             <div>
               <Label>Outbound Webhook URL (optional)</Label>
               <Input value={webhookUrl} onChange={(e) => setWebhookUrl(e.target.value)} placeholder="https://hooks.zapier.com/..." />
-              <p className="text-xs text-muted-foreground mt-1">RouteFlow will POST delivery updates here</p>
+              <p className="text-xs text-muted-foreground mt-1">3BI.AI will POST delivery updates here</p>
             </div>
             <div className="flex gap-2">
               <Button variant="outline" onClick={() => setStep(0)}>Back</Button>

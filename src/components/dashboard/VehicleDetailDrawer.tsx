@@ -21,6 +21,7 @@ import { useDrivers } from "@/hooks/useDrivers";
 import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/queryKeys";
 import { VEHICLE_TYPES } from "@/lib/constants";
+import { useDistanceUnit } from "@/hooks/useDistanceUnit";
 import type { TrackedVehicle } from "@/hooks/useVehicleTracking";
 
 interface VehicleDetailDrawerProps {

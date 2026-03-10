@@ -308,7 +308,67 @@ const RouteMapSection = () => {
     });
   }, [vehicles]);
 
-  // Cleanup vehicle markers on unmount
+  // Vehicle trail rendering
+  const TRAIL_MAX_POINTS = 80;
+  const TRAIL_COLORS: Record<string, string> = {};
+  const TRAIL_PALETTE = ["#3b82f6", "#22c55e", "#f59e0b", "#8b5cf6", "#ef4444", "#06b6d4", "#ec4899", "#14b8a6"];
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !map.isStyleLoaded()) return;
+
+    vehicles.forEach((v, idx) => {
+      if (!TRAIL_COLORS[v.id]) {
+        TRAIL_COLORS[v.id] = TRAIL_PALETTE[idx % TRAIL_PALETTE.length];
+      }
+
+      // Accumulate trail points
+      let trail = trailsRef.current.get(v.id);
+      if (!trail) {
+        trail = [];
+        trailsRef.current.set(v.id, trail);
+      }
+
+      const last = trail[trail.length - 1];
+      // Only add if position actually changed
+      if (!last || Math.abs(last[0] - v.lng) > 0.0001 || Math.abs(last[1] - v.lat) > 0.0001) {
+        trail.push([v.lng, v.lat]);
+        if (trail.length > TRAIL_MAX_POINTS) trail.shift();
+      }
+
+      // Render trail line on map
+      const sourceId = `trail-${v.id}`;
+      const layerId = `trail-line-${v.id}`;
+      const geojsonData: GeoJSON.Feature = {
+        type: "Feature",
+        properties: {},
+        geometry: {
+          type: "LineString",
+          coordinates: trail,
+        },
+      };
+
+      if (map.getSource(sourceId)) {
+        (map.getSource(sourceId) as mapboxgl.GeoJSONSource).setData(geojsonData);
+      } else {
+        map.addSource(sourceId, { type: "geojson", data: geojsonData });
+        map.addLayer({
+          id: layerId,
+          type: "line",
+          source: sourceId,
+          paint: {
+            "line-color": TRAIL_COLORS[v.id],
+            "line-width": 2.5,
+            "line-opacity": 0.5,
+            "line-blur": 1,
+          },
+        });
+        trailSourcesRef.current.add(sourceId);
+      }
+    });
+  }, [vehicles]);
+
+  // Cleanup vehicle markers and trails on unmount
   useEffect(() => {
     return () => {
       vehicleMarkersRef.current.forEach((m) => m.remove());

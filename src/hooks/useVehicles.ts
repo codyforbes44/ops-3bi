@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/queryKeys";
-import { fetchVehicles, insertVehicle, invokePredictMaintenance } from "@/lib/api/vehicles";
+import { fetchVehicles, insertVehicle, invokePredictMaintenance, updateVehiclesStatus } from "@/lib/api/vehicles";
 import { supabase } from "@/integrations/supabase/client";
 import { useEffect } from "react";
 import type { VehicleInsert, MaintenancePrediction } from "@/types";

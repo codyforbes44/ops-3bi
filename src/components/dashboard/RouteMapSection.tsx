@@ -5,7 +5,7 @@ import "mapbox-gl/dist/mapbox-gl.css";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, Navigation, Truck, PanelRightOpen, PanelRightClose, Shield } from "lucide-react";
+import { Search, Navigation, Truck, PanelRightOpen, PanelRightClose, Shield, Route } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { MAPBOX_TOKEN } from "@/lib/mapbox";
@@ -60,6 +60,7 @@ const RouteMapSection = () => {
   const [selectedVehicleId, setSelectedVehicleId] = useState<string | null>(null);
   const [panelOpen, setPanelOpen] = useState(true);
   const [panelMode, setPanelMode] = useState<"vehicles" | "geofences">("vehicles");
+  const [showTrails, setShowTrails] = useState(true);
   const mapContainer = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const markersRef = useRef<mapboxgl.Marker[]>([]);
@@ -311,46 +312,60 @@ const RouteMapSection = () => {
 
   // Vehicle trail rendering
   const TRAIL_MAX_POINTS = 80;
-  const TRAIL_COLORS: Record<string, string> = {};
+  const trailColorsRef = useRef<Record<string, string>>({});
   const TRAIL_PALETTE = ["#3b82f6", "#22c55e", "#f59e0b", "#8b5cf6", "#ef4444", "#06b6d4", "#ec4899", "#14b8a6"];
 
+  // Always accumulate trail data regardless of visibility
   useEffect(() => {
-    const map = mapRef.current;
-    if (!map || !map.isStyleLoaded()) return;
-
     vehicles.forEach((v, idx) => {
-      if (!TRAIL_COLORS[v.id]) {
-        TRAIL_COLORS[v.id] = TRAIL_PALETTE[idx % TRAIL_PALETTE.length];
+      if (!trailColorsRef.current[v.id]) {
+        trailColorsRef.current[v.id] = TRAIL_PALETTE[idx % TRAIL_PALETTE.length];
       }
-
-      // Accumulate trail points
       let trail = trailsRef.current.get(v.id);
       if (!trail) {
         trail = [];
         trailsRef.current.set(v.id, trail);
       }
-
       const last = trail[trail.length - 1];
-      // Only add if position actually changed
       if (!last || Math.abs(last[0] - v.lng) > 0.0001 || Math.abs(last[1] - v.lat) > 0.0001) {
         trail.push([v.lng, v.lat]);
         if (trail.length > TRAIL_MAX_POINTS) trail.shift();
       }
+    });
+  }, [vehicles]);
 
-      // Render trail line on map
+  // Render / hide trail layers based on showTrails toggle
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !map.isStyleLoaded()) return;
+
+    if (!showTrails) {
+      // Hide all trail layers
+      trailSourcesRef.current.forEach((sourceId) => {
+        const layerId = sourceId.replace("trail-", "trail-line-");
+        if (map.getLayer(layerId)) {
+          map.setLayoutProperty(layerId, "visibility", "none");
+        }
+      });
+      return;
+    }
+
+    // Show / create trail layers
+    vehicles.forEach((v) => {
       const sourceId = `trail-${v.id}`;
       const layerId = `trail-line-${v.id}`;
+      const trail = trailsRef.current.get(v.id) ?? [];
       const geojsonData: GeoJSON.Feature = {
         type: "Feature",
         properties: {},
-        geometry: {
-          type: "LineString",
-          coordinates: trail,
-        },
+        geometry: { type: "LineString", coordinates: trail },
       };
 
       if (map.getSource(sourceId)) {
         (map.getSource(sourceId) as mapboxgl.GeoJSONSource).setData(geojsonData);
+        if (map.getLayer(layerId)) {
+          map.setLayoutProperty(layerId, "visibility", "visible");
+        }
       } else {
         map.addSource(sourceId, { type: "geojson", data: geojsonData });
         map.addLayer({
@@ -358,7 +373,7 @@ const RouteMapSection = () => {
           type: "line",
           source: sourceId,
           paint: {
-            "line-color": TRAIL_COLORS[v.id],
+            "line-color": trailColorsRef.current[v.id] ?? "#3b82f6",
             "line-width": 2.5,
             "line-opacity": 0.5,
             "line-blur": 1,
@@ -367,7 +382,7 @@ const RouteMapSection = () => {
         trailSourcesRef.current.add(sourceId);
       }
     });
-  }, [vehicles]);
+  }, [vehicles, showTrails]);
 
   // Cleanup vehicle markers and trails on unmount
   useEffect(() => {
@@ -533,6 +548,18 @@ const RouteMapSection = () => {
 
               {/* Panel toggle buttons */}
               <div className="absolute top-3 right-3 z-20 hidden sm:flex gap-1">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className={cn(
+                    "h-7 w-7 bg-background/90 backdrop-blur-sm border-border/50 shadow-sm",
+                    showTrails && "ring-1 ring-primary"
+                  )}
+                  onClick={() => setShowTrails((p) => !p)}
+                  title={showTrails ? "Hide vehicle trails" : "Show vehicle trails"}
+                >
+                  <Route className="h-3.5 w-3.5" />
+                </Button>
                 <Button
                   variant="outline"
                   size="icon"

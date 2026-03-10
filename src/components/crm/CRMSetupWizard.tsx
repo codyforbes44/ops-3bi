@@ -1,5 +1,4 @@
-import { useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { useState, useCallback } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -7,13 +6,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { Check, Copy, Loader2 } from "lucide-react";
-
-const PROVIDERS = [
-  { value: "salesforce", label: "Salesforce", icon: "🟦" },
-  { value: "hubspot", label: "HubSpot", icon: "🟠" },
-  { value: "zoho", label: "Zoho", icon: "🟡" },
-  { value: "other", label: "Other / Zapier", icon: "⚡" },
-];
+import { useCreateCRMConnection } from "@/hooks/useCRM";
+import { CRM_PROVIDERS } from "@/lib/constants";
 
 interface CRMSetupWizardProps {
   open: boolean;
@@ -23,12 +17,12 @@ interface CRMSetupWizardProps {
 
 const CRMSetupWizard = ({ open, onClose, onCreated }: CRMSetupWizardProps) => {
   const { user } = useAuth();
+  const createConnection = useCreateCRMConnection();
   const [step, setStep] = useState(0);
   const [provider, setProvider] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [webhookUrl, setWebhookUrl] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [createdConnection, setCreatedConnection] = useState<any>(null);
+  const [createdConnection, setCreatedConnection] = useState<Record<string, string> | null>(null);
   const [copied, setCopied] = useState(false);
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<string | null>(null);
@@ -38,66 +32,51 @@ const CRMSetupWizard = ({ open, onClose, onCreated }: CRMSetupWizardProps) => {
     ? `https://${projectId}.supabase.co/functions/v1/crm-webhook-inbound?api_key=${createdConnection.api_key_ref}`
     : "";
 
-  const handleCreate = async () => {
+  const handleCreate = useCallback(async () => {
     if (!user) return;
-    setSaving(true);
-    const { data, error } = await supabase
-      .from("crm_connections")
-      .insert({
-        user_id: user.id,
+    try {
+      const data = await createConnection.mutateAsync({
+        userId: user.id,
         provider,
-        display_name: displayName || PROVIDERS.find((p) => p.value === provider)?.label || provider,
-        webhook_url_outbound: webhookUrl || null,
-      })
-      .select()
-      .single();
-
-    if (error) {
-      toast.error(error.message);
-      setSaving(false);
-      return;
+        displayName: displayName || CRM_PROVIDERS.find((p) => p.value === provider)?.label || provider,
+        webhookUrl: webhookUrl || undefined,
+      });
+      setCreatedConnection(data as unknown as Record<string, string>);
+      setStep(2);
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to create connection");
     }
-    setCreatedConnection(data);
-    setSaving(false);
-    setStep(2);
-  };
+  }, [user, provider, displayName, webhookUrl, createConnection]);
 
-  const handleCopy = () => {
+  const handleCopy = useCallback(() => {
     navigator.clipboard.writeText(inboundUrl);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
     toast.success("Webhook URL copied!");
-  };
+  }, [inboundUrl]);
 
-  const handleTest = async () => {
+  const handleTest = useCallback(async () => {
     setTesting(true);
     setTestResult(null);
     try {
       const resp = await fetch(inboundUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          event_type: "contact_created",
-          data: { name: "Test Contact", email: "test@example.com", id: "test-001" },
-        }),
+        body: JSON.stringify({ event_type: "contact_created", data: { name: "Test Contact", email: "test@example.com", id: "test-001" } }),
       });
       const result = await resp.json();
-      if (result.success) {
-        setTestResult("success");
-        toast.success("Test webhook received successfully!");
-      } else {
-        setTestResult("error");
-        toast.error(result.error || "Test failed");
-      }
-    } catch (e: any) {
+      setTestResult(result.success ? "success" : "error");
+      if (result.success) toast.success("Test webhook received successfully!");
+      else toast.error(result.error || "Test failed");
+    } catch (e: unknown) {
       setTestResult("error");
-      toast.error(e.message);
+      toast.error(e instanceof Error ? e.message : "Test failed");
     } finally {
       setTesting(false);
     }
-  };
+  }, [inboundUrl]);
 
-  const handleFinish = () => {
+  const handleFinish = useCallback(() => {
     onCreated();
     onClose();
     setStep(0);
@@ -106,7 +85,7 @@ const CRMSetupWizard = ({ open, onClose, onCreated }: CRMSetupWizardProps) => {
     setWebhookUrl("");
     setCreatedConnection(null);
     setTestResult(null);
-  };
+  }, [onCreated, onClose]);
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
@@ -122,7 +101,7 @@ const CRMSetupWizard = ({ open, onClose, onCreated }: CRMSetupWizardProps) => {
 
         {step === 0 && (
           <div className="space-y-3">
-            {PROVIDERS.map((p) => (
+            {CRM_PROVIDERS.map((p) => (
               <button
                 key={p.value}
                 onClick={() => { setProvider(p.value); setStep(1); }}
@@ -139,7 +118,7 @@ const CRMSetupWizard = ({ open, onClose, onCreated }: CRMSetupWizardProps) => {
           <div className="space-y-4">
             <div className="space-y-2">
               <Label>Connection Name</Label>
-              <Input value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder={PROVIDERS.find((p) => p.value === provider)?.label} />
+              <Input value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder={CRM_PROVIDERS.find((p) => p.value === provider)?.label} />
             </div>
             <div className="space-y-2">
               <Label>Outbound Webhook URL (optional)</Label>
@@ -148,8 +127,8 @@ const CRMSetupWizard = ({ open, onClose, onCreated }: CRMSetupWizardProps) => {
             </div>
             <div className="flex gap-2">
               <Button variant="outline" onClick={() => setStep(0)}>Back</Button>
-              <Button onClick={handleCreate} disabled={saving} className="flex-1">
-                {saving ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}
+              <Button onClick={handleCreate} disabled={createConnection.isPending} className="flex-1">
+                {createConnection.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}
                 Create Connection
               </Button>
             </div>
@@ -158,9 +137,7 @@ const CRMSetupWizard = ({ open, onClose, onCreated }: CRMSetupWizardProps) => {
 
         {step === 2 && (
           <div className="space-y-4">
-            <p className="text-sm text-muted-foreground">
-              Use this URL in your Zapier Zap or CRM webhook settings to send data to 3BI.AI:
-            </p>
+            <p className="text-sm text-muted-foreground">Use this URL in your Zapier Zap or CRM webhook settings to send data to 3BI.AI:</p>
             <div className="flex gap-2">
               <Input value={inboundUrl} readOnly className="font-mono text-xs" />
               <Button size="icon" variant="outline" onClick={handleCopy}>
@@ -190,9 +167,7 @@ const CRMSetupWizard = ({ open, onClose, onCreated }: CRMSetupWizardProps) => {
               </div>
             )}
             {testResult === "error" && (
-              <div className="p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
-                Test failed. Check your connection settings.
-              </div>
+              <div className="p-3 rounded-lg bg-destructive/10 text-destructive text-sm">Test failed. Check your connection settings.</div>
             )}
             <Button onClick={handleFinish} className="w-full">Done</Button>
           </div>

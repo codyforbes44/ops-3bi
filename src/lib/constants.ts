@@ -81,12 +81,12 @@ export const FLEET_UTILIZATION_DATA = [
   { name: "Maintenance", value: 15 },
 ] as const;
 
-export const QUICK_STATS = [
+export const QUICK_STATS: ReadonlyArray<{ label: string; value: string; className?: string }> = [
   { label: "Avg Delivery Time", value: "2.4 hrs" },
   { label: "Deliveries/Day", value: "47" },
   { label: "Cost/Delivery", value: "$18.40" },
   { label: "Green Score", value: "A+", className: "text-secondary" },
-] as const;
+];
 
 // Impact / urgency color mapping
 export const impactVariant = (impact: string) => {

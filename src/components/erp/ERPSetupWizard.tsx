@@ -1,20 +1,13 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { Check, Copy, Loader2 } from "lucide-react";
-
-const ERP_PROVIDERS = [
-  { id: "sap", name: "SAP", desc: "SAP S/4HANA, Business One" },
-  { id: "oracle", name: "Oracle", desc: "Oracle ERP Cloud, NetSuite" },
-  { id: "dynamics", name: "Microsoft Dynamics", desc: "Dynamics 365, Business Central" },
-  { id: "netsuite", name: "NetSuite", desc: "Oracle NetSuite ERP" },
-  { id: "other", name: "Other", desc: "Custom ERP via webhooks" },
-];
+import { useCreateERPConnection } from "@/hooks/useERP";
+import { ERP_PROVIDERS } from "@/lib/constants";
 
 interface Props {
   open: boolean;
@@ -24,49 +17,41 @@ interface Props {
 
 const ERPSetupWizard = ({ open, onClose, onCreated }: Props) => {
   const { user } = useAuth();
+  const createConnection = useCreateERPConnection();
   const [step, setStep] = useState(0);
   const [provider, setProvider] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [webhookUrl, setWebhookUrl] = useState("");
-  const [createdConnection, setCreatedConnection] = useState<any>(null);
-  const [loading, setLoading] = useState(false);
+  const [createdConnection, setCreatedConnection] = useState<Record<string, string> | null>(null);
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<"success" | "error" | null>(null);
 
-  const reset = () => {
+  const reset = useCallback(() => {
     setStep(0);
     setProvider("");
     setDisplayName("");
     setWebhookUrl("");
     setCreatedConnection(null);
     setTestResult(null);
-  };
+  }, []);
 
-  const handleCreate = async () => {
+  const handleCreate = useCallback(async () => {
     if (!user) return;
-    setLoading(true);
     try {
-      const { data, error } = await supabase
-        .from("erp_connections")
-        .insert({
-          user_id: user.id,
-          provider,
-          display_name: displayName || `${provider.toUpperCase()} Connection`,
-          webhook_url_outbound: webhookUrl || null,
-        })
-        .select()
-        .single();
-      if (error) throw error;
-      setCreatedConnection(data);
+      const data = await createConnection.mutateAsync({
+        userId: user.id,
+        provider,
+        displayName: displayName || `${provider.toUpperCase()} Connection`,
+        webhookUrl: webhookUrl || undefined,
+      });
+      setCreatedConnection(data as unknown as Record<string, string>);
       setStep(2);
-    } catch (e: any) {
-      toast.error(e.message);
-    } finally {
-      setLoading(false);
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to create connection");
     }
-  };
+  }, [user, provider, displayName, webhookUrl, createConnection]);
 
-  const handleTest = async () => {
+  const handleTest = useCallback(async () => {
     if (!createdConnection) return;
     setTesting(true);
     setTestResult(null);
@@ -78,15 +63,7 @@ const ERPSetupWizard = ({ open, onClose, onCreated }: Props) => {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             event_type: "inventory_updated",
-            data: {
-              external_id: "TEST-001",
-              sku: "TEST-SKU",
-              product_name: "Test Product",
-              quantity_on_hand: 100,
-              reorder_level: 20,
-              warehouse_location: "Warehouse A",
-              unit_cost: 9.99,
-            },
+            data: { external_id: "TEST-001", sku: "TEST-SKU", product_name: "Test Product", quantity_on_hand: 100, reorder_level: 20, warehouse_location: "Warehouse A", unit_cost: 9.99 },
           }),
         }
       );
@@ -103,7 +80,7 @@ const ERPSetupWizard = ({ open, onClose, onCreated }: Props) => {
     } finally {
       setTesting(false);
     }
-  };
+  }, [createdConnection]);
 
   const inboundUrl = createdConnection
     ? `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/erp-webhook-inbound?api_key=${createdConnection.api_key_ref}`
@@ -145,8 +122,8 @@ const ERPSetupWizard = ({ open, onClose, onCreated }: Props) => {
             </div>
             <div className="flex gap-2">
               <Button variant="outline" onClick={() => setStep(0)}>Back</Button>
-              <Button onClick={handleCreate} disabled={loading}>
-                {loading && <Loader2 className="h-4 w-4 animate-spin mr-1" />} Create Connection
+              <Button onClick={handleCreate} disabled={createConnection.isPending}>
+                {createConnection.isPending && <Loader2 className="h-4 w-4 animate-spin mr-1" />} Create Connection
               </Button>
             </div>
           </div>

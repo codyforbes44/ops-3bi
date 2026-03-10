@@ -595,8 +595,8 @@ const Demo = () => {
             <Button variant="outline" size="sm" className="hidden sm:inline-flex" onClick={() => navigate("/")}>
               Back to Home
             </Button>
-            <Button size="sm" onClick={() => navigate("/auth")}>
-              Start Free Trial <ArrowRight className="ml-2 h-4 w-4" />
+            <Button size="sm" onClick={() => navigate("/dashboard")}>
+              Get Started <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
           </div>
         </div>

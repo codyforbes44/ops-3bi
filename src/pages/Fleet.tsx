@@ -129,7 +129,6 @@ const Fleet = () => {
       toast.error(err instanceof Error ? err.message : "Bulk update failed");
     }
   }, [selectedIds, bulkUpdate]);
-  }, [vehicles, search, statusFilter]);
 
   const utilizationData = useMemo(() => {
     if (vehicles.length === 0) return [];

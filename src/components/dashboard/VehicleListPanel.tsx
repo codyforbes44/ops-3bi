@@ -108,10 +108,12 @@ function VehicleRow({
   vehicle,
   selected,
   onSelect,
+  onOpenDetail,
 }: {
   vehicle: TrackedVehicle;
   selected: boolean;
   onSelect: (id: string) => void;
+  onOpenDetail?: (id: string) => void;
 }) {
   const cfg = statusConfig[vehicle.status];
   const alerts = getAlerts(vehicle);

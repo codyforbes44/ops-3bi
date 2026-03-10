@@ -23,7 +23,7 @@ Deno.serve(async (req) => {
     // Fetch all vehicles
     const { data: vehicles, error: fetchError } = await supabase
       .from("vehicles")
-      .select("id, name, current_lat, current_lng, tracking_status, speed_kmh, heading");
+      .select("id, name, current_lat, current_lng, tracking_status, speed_kmh, heading, fuel_level");
 
     if (fetchError) throw fetchError;
 

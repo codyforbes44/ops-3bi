@@ -196,7 +196,7 @@ const Fleet = () => {
                   <SelectContent>{VEHICLE_TYPES.map((t) => <SelectItem key={t} value={t} className="capitalize">{t}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
-              <div className="space-y-1.5"><Label className="text-xs">Capacity (kg)</Label><Input type="number" value={form.capacity_kg || ""} onChange={(e) => setForm({ ...form, capacity_kg: Number(e.target.value) })} /></div>
+              <div className="space-y-1.5"><Label className="text-xs">Capacity ({weightLabel})</Label><Input type="number" value={form.capacity_kg || ""} onChange={(e) => setForm({ ...form, capacity_kg: Number(e.target.value) })} /></div>
               <div className="space-y-1.5">
                 <Label className="text-xs">Fuel</Label>
                 <Select value={form.fuel_type || "diesel"} onValueChange={(v) => setForm({ ...form, fuel_type: v })}>

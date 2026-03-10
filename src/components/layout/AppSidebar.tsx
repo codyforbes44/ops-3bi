@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/sidebar";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
-  LayoutDashboard, Truck, Users, Package, Map, BarChart3, Settings, LogOut, Route, Link2, Boxes,
+  LayoutDashboard, Truck, Users, Package, Map, BarChart3, Settings, LogOut, Route, Link2, Boxes, ShieldAlert,
 } from "lucide-react";
 
 const AppSidebar = () => {

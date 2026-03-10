@@ -1,4 +1,6 @@
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback, useMemo, useEffect, useRef } from "react";
+import mapboxgl from "mapbox-gl";
+import "mapbox-gl/dist/mapbox-gl.css";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import StatusBadge from "@/components/dashboard/StatusBadge";
 import PageHeader from "@/components/layout/PageHeader";
@@ -9,21 +11,19 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Route as RouteIcon, Zap, Leaf, Loader2, Search, Filter, Plus,
-  MapPin, ChevronDown, ChevronRight, Navigation, Sparkles, Archive,
-  UserPlus, Clock, Gauge, ArrowUpDown,
+  Route as RouteIcon, Zap, Leaf, Loader2, Search, Plus,
+  Navigation, Sparkles, Archive, UserPlus, Clock, Gauge,
 } from "lucide-react";
 import { useRoutes, useOptimizeRoute } from "@/hooks/useRoutes";
 import { usePendingShipments } from "@/hooks/useShipments";
 import type { Route } from "@/types";
 import { cn } from "@/lib/utils";
+import { MAPBOX_TOKEN } from "@/lib/mapbox";
+import { useMapboxStyle } from "@/hooks/useMapboxTheme";
 
 const statusFilters = ["all", "draft", "optimized", "active", "completed", "cancelled"] as const;
 
@@ -72,6 +72,9 @@ const Routes = () => {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [selectedRoutes, setSelectedRoutes] = useState<Set<string>>(new Set());
   const [selectedRoute, setSelectedRoute] = useState<Route | null>(null);
+  const mapContainer = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<mapboxgl.Map | null>(null);
+  const mapStyle = useMapboxStyle();
 
   const filteredRoutes = useMemo(() => {
     return routes.filter((r) => {
@@ -104,6 +107,72 @@ const Routes = () => {
       return next;
     });
   };
+
+  // Initialize map
+  useEffect(() => {
+    if (!mapContainer.current || mapRef.current) return;
+
+    mapboxgl.accessToken = MAPBOX_TOKEN;
+    const map = new mapboxgl.Map({
+      container: mapContainer.current,
+      style: mapStyle,
+      center: [-87.63, 41.87],
+      zoom: 10,
+      scrollZoom: false,
+      attributionControl: false,
+    });
+
+    map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "top-left");
+    mapRef.current = map;
+
+    return () => { map.remove(); mapRef.current = null; };
+  }, []);
+
+  // Update theme
+  useEffect(() => {
+    if (mapRef.current) mapRef.current.setStyle(mapStyle);
+  }, [mapStyle]);
+
+  // Show selected route waypoints on map
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    const renderRoute = () => {
+      // Clean up old layers/sources
+      if (map.getLayer("selected-route-line")) map.removeLayer("selected-route-line");
+      if (map.getSource("selected-route")) map.removeSource("selected-route");
+
+      if (!selectedRoute?.waypoints) return;
+
+      const waypoints = selectedRoute.waypoints as Array<{ lat: number; lng: number; label?: string }>;
+      if (!Array.isArray(waypoints) || waypoints.length < 2) return;
+
+      const coordinates = waypoints.map((w) => [w.lng, w.lat]);
+
+      map.addSource("selected-route", {
+        type: "geojson",
+        data: {
+          type: "Feature", properties: {},
+          geometry: { type: "LineString", coordinates },
+        },
+      });
+
+      map.addLayer({
+        id: "selected-route-line", type: "line", source: "selected-route",
+        paint: { "line-color": "#3b82f6", "line-width": 3, "line-opacity": 0.8 },
+      });
+
+      const bounds = new mapboxgl.LngLatBounds();
+      coordinates.forEach((c) => bounds.extend(c as [number, number]));
+      map.fitBounds(bounds, { padding: 40 });
+    };
+
+    if (map.isStyleLoaded()) renderRoute();
+    map.on("style.load", renderRoute);
+
+    return () => { map.off("style.load", renderRoute); };
+  }, [selectedRoute]);
 
   return (
     <DashboardLayout>
@@ -154,12 +223,7 @@ const Routes = () => {
         {/* Bulk Actions */}
         <AnimatePresence>
           {selectedRoutes.size > 0 && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
-              className="overflow-hidden"
-            >
+            <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
               <Card className="border-primary/30 bg-primary/5">
                 <CardContent className="py-2.5 px-4 flex items-center justify-between">
                   <span className="text-sm font-medium">{selectedRoutes.size} selected</span>
@@ -179,22 +243,11 @@ const Routes = () => {
           {/* Map Preview */}
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="lg:col-span-2">
             <Card className="overflow-hidden">
-              <div className="relative h-48 sm:h-64 bg-gradient-to-br from-muted/50 to-muted">
-                <svg className="absolute inset-0 w-full h-full opacity-[0.06]">
-                  <defs><pattern id="route-grid" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M 30 0 L 0 0 0 30" fill="none" stroke="currentColor" strokeWidth="0.5" /></pattern></defs>
-                  <rect width="100%" height="100%" fill="url(#route-grid)" />
-                </svg>
-                {selectedRoute ? (
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <div className="text-center space-y-2">
-                      <Navigation className="h-8 w-8 text-primary mx-auto" />
-                      <p className="font-display font-semibold text-sm">{selectedRoute.name || "Selected Route"}</p>
-                      <p className="text-xs text-muted-foreground">{selectedRoute.total_distance_km} km · {selectedRoute.estimated_duration_minutes} min</p>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="absolute inset-0 flex flex-col items-center justify-center space-y-2 px-4">
-                    <div className="h-12 w-12 rounded-xl bg-primary/10 flex items-center justify-center">
+              <div className="relative h-48 sm:h-64">
+                <div ref={mapContainer} className="absolute inset-0" />
+                {!selectedRoute && (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center space-y-2 px-4 pointer-events-none z-10">
+                    <div className="h-12 w-12 rounded-xl bg-background/80 backdrop-blur-sm flex items-center justify-center border border-border/50">
                       <RouteIcon className="h-6 w-6 text-primary" />
                     </div>
                     <p className="font-display font-semibold text-sm">Route Visualization</p>

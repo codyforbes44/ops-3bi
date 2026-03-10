@@ -1,52 +1,202 @@
-import { useState } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { motion } from "framer-motion";
+import mapboxgl from "mapbox-gl";
+import "mapbox-gl/dist/mapbox-gl.css";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { MapPin, Search, Navigation } from "lucide-react";
+import { Search, Navigation } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { MAPBOX_TOKEN } from "@/lib/mapbox";
+import { useMapboxStyle } from "@/hooks/useMapboxTheme";
 
 interface DeliveryPin {
   id: string;
   label: string;
   status: "delivered" | "in_transit" | "pending";
-  x: number;
-  y: number;
+  lng: number;
+  lat: number;
 }
 
 const pins: DeliveryPin[] = [
-  { id: "1", label: "Order #2841", status: "delivered", x: 25, y: 30 },
-  { id: "2", label: "Order #2842", status: "in_transit", x: 45, y: 55 },
-  { id: "3", label: "Order #2843", status: "in_transit", x: 60, y: 40 },
-  { id: "4", label: "Order #2844", status: "pending", x: 75, y: 65 },
-  { id: "5", label: "Order #2845", status: "delivered", x: 35, y: 70 },
-  { id: "6", label: "Order #2846", status: "pending", x: 80, y: 25 },
-  { id: "7", label: "Order #2847", status: "delivered", x: 15, y: 50 },
-  { id: "8", label: "Order #2848", status: "in_transit", x: 55, y: 20 },
+  { id: "1", label: "Order #2841", status: "delivered", lng: -87.635, lat: 41.878 },
+  { id: "2", label: "Order #2842", status: "in_transit", lng: -87.665, lat: 41.855 },
+  { id: "3", label: "Order #2843", status: "in_transit", lng: -87.615, lat: 41.870 },
+  { id: "4", label: "Order #2844", status: "pending", lng: -87.590, lat: 41.845 },
+  { id: "5", label: "Order #2845", status: "delivered", lng: -87.650, lat: 41.840 },
+  { id: "6", label: "Order #2846", status: "pending", lng: -87.575, lat: 41.885 },
+  { id: "7", label: "Order #2847", status: "delivered", lng: -87.680, lat: 41.860 },
+  { id: "8", label: "Order #2848", status: "in_transit", lng: -87.620, lat: 41.895 },
 ];
 
-const statusColors = {
-  delivered: "bg-success",
-  in_transit: "bg-primary",
-  pending: "bg-warning",
+const statusColors: Record<string, string> = {
+  delivered: "#22c55e",
+  in_transit: "#3b82f6",
+  pending: "#f59e0b",
 };
 
-const statusLabels = {
+const statusLabels: Record<string, string> = {
   delivered: "Delivered",
   in_transit: "In Transit",
   pending: "Pending",
 };
 
+const statusBgClasses: Record<string, string> = {
+  delivered: "bg-success",
+  in_transit: "bg-primary",
+  pending: "bg-warning",
+};
+
 const RouteMapSection = () => {
   const [filter, setFilter] = useState<string>("all");
   const [search, setSearch] = useState("");
+  const mapContainer = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<mapboxgl.Map | null>(null);
+  const markersRef = useRef<mapboxgl.Marker[]>([]);
+  const mapStyle = useMapboxStyle();
 
   const filteredPins = pins.filter((p) => {
     if (filter !== "all" && p.status !== filter) return false;
     if (search && !p.label.toLowerCase().includes(search.toLowerCase())) return false;
     return true;
   });
+
+  // Initialize map
+  useEffect(() => {
+    if (!mapContainer.current || mapRef.current) return;
+
+    mapboxgl.accessToken = MAPBOX_TOKEN;
+    const map = new mapboxgl.Map({
+      container: mapContainer.current,
+      style: mapStyle,
+      center: [-87.63, 41.865],
+      zoom: 12,
+      scrollZoom: false,
+      attributionControl: false,
+    });
+
+    map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "top-left");
+    map.addControl(new mapboxgl.AttributionControl({ compact: true }), "bottom-right");
+
+    mapRef.current = map;
+
+    return () => {
+      map.remove();
+      mapRef.current = null;
+    };
+  }, []);
+
+  // Update style when theme changes
+  useEffect(() => {
+    if (mapRef.current) {
+      mapRef.current.setStyle(mapStyle);
+    }
+  }, [mapStyle]);
+
+  // Update markers when filter changes
+  useEffect(() => {
+    // Clear existing markers
+    markersRef.current.forEach((m) => m.remove());
+    markersRef.current = [];
+
+    if (!mapRef.current) return;
+
+    filteredPins.forEach((pin) => {
+      const el = document.createElement("div");
+      el.className = "mapbox-pin";
+      el.style.width = "14px";
+      el.style.height = "14px";
+      el.style.borderRadius = "50%";
+      el.style.backgroundColor = statusColors[pin.status];
+      el.style.border = "2px solid white";
+      el.style.boxShadow = "0 2px 6px rgba(0,0,0,0.3)";
+      el.style.cursor = "pointer";
+
+      const popup = new mapboxgl.Popup({ offset: 12, closeButton: false, className: "mapbox-delivery-popup" })
+        .setHTML(`<div style="font-size:13px;font-weight:600;">${pin.label}</div><div style="font-size:11px;color:#888;">${statusLabels[pin.status]}</div>`);
+
+      const marker = new mapboxgl.Marker(el)
+        .setLngLat([pin.lng, pin.lat])
+        .setPopup(popup)
+        .addTo(mapRef.current!);
+
+      el.addEventListener("mouseenter", () => marker.togglePopup());
+      el.addEventListener("mouseleave", () => marker.togglePopup());
+
+      markersRef.current.push(marker);
+    });
+  }, [filteredPins]);
+
+  // Add route lines after style load
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    const addRouteLines = () => {
+      if (map.getSource("route-1")) return;
+
+      map.addSource("route-1", {
+        type: "geojson",
+        data: {
+          type: "Feature",
+          properties: {},
+          geometry: {
+            type: "LineString",
+            coordinates: [
+              [-87.635, 41.878], [-87.650, 41.862], [-87.665, 41.855], [-87.650, 41.840], [-87.590, 41.845],
+            ],
+          },
+        },
+      });
+
+      map.addSource("route-2", {
+        type: "geojson",
+        data: {
+          type: "Feature",
+          properties: {},
+          geometry: {
+            type: "LineString",
+            coordinates: [
+              [-87.680, 41.860], [-87.650, 41.870], [-87.620, 41.895], [-87.575, 41.885],
+            ],
+          },
+        },
+      });
+
+      map.addLayer({
+        id: "route-line-1",
+        type: "line",
+        source: "route-1",
+        paint: {
+          "line-color": "#3b82f6",
+          "line-width": 2.5,
+          "line-opacity": 0.7,
+          "line-dasharray": [3, 2],
+        },
+      });
+
+      map.addLayer({
+        id: "route-line-2",
+        type: "line",
+        source: "route-2",
+        paint: {
+          "line-color": "#22c55e",
+          "line-width": 2,
+          "line-opacity": 0.6,
+          "line-dasharray": [3, 2],
+        },
+      });
+    };
+
+    if (map.isStyleLoaded()) {
+      addRouteLines();
+    }
+    map.on("style.load", addRouteLines);
+
+    return () => {
+      map.off("style.load", addRouteLines);
+    };
+  }, []);
 
   return (
     <motion.div
@@ -86,76 +236,21 @@ const RouteMapSection = () => {
           </div>
         </CardHeader>
         <CardContent className="p-0">
-          {/* Styled map placeholder */}
-          <div className="relative w-full h-[280px] sm:h-[360px] bg-gradient-to-br from-muted/50 to-muted overflow-hidden">
-            {/* Grid lines for map feel */}
-            <svg className="absolute inset-0 w-full h-full opacity-[0.08]" xmlns="http://www.w3.org/2000/svg">
-              <defs>
-                <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-                  <path d="M 40 0 L 0 0 0 40" fill="none" stroke="currentColor" strokeWidth="1" />
-                </pattern>
-              </defs>
-              <rect width="100%" height="100%" fill="url(#grid)" />
-            </svg>
-
-            {/* Animated route lines */}
-            <svg className="absolute inset-0 w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
-              <motion.path
-                d="M 25 30 Q 35 42 45 55 T 60 40 T 75 65"
-                fill="none"
-                stroke="hsl(var(--primary))"
-                strokeWidth="0.4"
-                strokeDasharray="2 1"
-                initial={{ pathLength: 0 }}
-                animate={{ pathLength: 1 }}
-                transition={{ duration: 2, ease: "easeInOut" }}
-              />
-              <motion.path
-                d="M 15 50 Q 25 40 35 70 T 55 20 T 80 25"
-                fill="none"
-                stroke="hsl(var(--secondary))"
-                strokeWidth="0.3"
-                strokeDasharray="2 1"
-                initial={{ pathLength: 0 }}
-                animate={{ pathLength: 1 }}
-                transition={{ duration: 2.5, ease: "easeInOut", delay: 0.3 }}
-              />
-            </svg>
-
-            {/* Delivery pins */}
-            {filteredPins.map((pin, i) => (
-              <motion.div
-                key={pin.id}
-                className="absolute group"
-                style={{ left: `${pin.x}%`, top: `${pin.y}%` }}
-                initial={{ scale: 0, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{ delay: 0.5 + i * 0.08, type: "spring", stiffness: 300 }}
-              >
-                <div className="relative -translate-x-1/2 -translate-y-1/2">
-                  <div className={cn("h-3 w-3 rounded-full shadow-lg ring-2 ring-background", statusColors[pin.status])} />
-                  <div className={cn("absolute inset-0 h-3 w-3 rounded-full animate-ping opacity-30", statusColors[pin.status])} />
-                  <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-                    <div className="bg-popover text-popover-foreground text-[10px] font-medium px-2 py-1 rounded shadow-md whitespace-nowrap border border-border/50">
-                      {pin.label}
-                    </div>
-                  </div>
-                </div>
-              </motion.div>
-            ))}
+          <div className="relative w-full h-[280px] sm:h-[360px]">
+            <div ref={mapContainer} className="absolute inset-0" />
 
             {/* Legend */}
-            <div className="absolute bottom-3 left-3 flex items-center gap-3 bg-background/90 backdrop-blur-sm rounded-lg px-3 py-2 border border-border/50 shadow-sm">
+            <div className="absolute bottom-3 left-3 flex items-center gap-3 bg-background/90 backdrop-blur-sm rounded-lg px-3 py-2 border border-border/50 shadow-sm z-10">
               {(["delivered", "in_transit", "pending"] as const).map((s) => (
                 <div key={s} className="flex items-center gap-1.5">
-                  <div className={cn("h-2 w-2 rounded-full", statusColors[s])} />
+                  <div className={cn("h-2 w-2 rounded-full", statusBgClasses[s])} />
                   <span className="text-[10px] font-medium text-muted-foreground">{statusLabels[s]}</span>
                 </div>
               ))}
             </div>
 
             {/* Stats overlay */}
-            <div className="absolute top-3 right-3 bg-background/90 backdrop-blur-sm rounded-lg px-3 py-2 border border-border/50 shadow-sm">
+            <div className="absolute top-3 right-3 bg-background/90 backdrop-blur-sm rounded-lg px-3 py-2 border border-border/50 shadow-sm z-10">
               <p className="text-[10px] text-muted-foreground">Active deliveries</p>
               <p className="text-lg font-display font-bold">{filteredPins.length}</p>
             </div>

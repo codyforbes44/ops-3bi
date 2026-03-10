@@ -8,7 +8,7 @@ import { motion, AnimatePresence } from "framer-motion";
 
 interface Notification {
   id: string;
-  type: "maintenance" | "hos" | "delay" | "geofence";
+  type: "maintenance" | "hos" | "delay" | "geofence" | "anomaly";
   title: string;
   message: string;
   time: string;

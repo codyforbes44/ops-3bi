@@ -314,6 +314,115 @@ const RouteMapSection = () => {
     };
   }, []);
 
+  // Render geofence circles on the map
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    const renderGeofences = () => {
+      // Remove old geofence layers/sources
+      geofenceSourcesRef.current.forEach((sid) => {
+        if (map.getLayer(sid + "-fill")) map.removeLayer(sid + "-fill");
+        if (map.getLayer(sid + "-line")) map.removeLayer(sid + "-line");
+        if (map.getSource(sid)) map.removeSource(sid);
+      });
+      geofenceSourcesRef.current = [];
+
+      geofences.forEach((g) => {
+        if (g.zone_type !== "circle" || g.center_lat == null || g.center_lng == null || !g.radius_km) return;
+
+        const sid = `geofence-${g.id}`;
+        // Create circle polygon (64 points)
+        const coords: number[][] = [];
+        for (let i = 0; i <= 64; i++) {
+          const angle = (i / 64) * Math.PI * 2;
+          const dx = (g.radius_km / 111.32) * Math.cos(angle);
+          const dy = (g.radius_km / (111.32 * Math.cos((g.center_lat * Math.PI) / 180))) * Math.sin(angle);
+          coords.push([g.center_lng + dy, g.center_lat + dx]);
+        }
+
+        map.addSource(sid, {
+          type: "geojson",
+          data: {
+            type: "Feature",
+            properties: {},
+            geometry: { type: "Polygon", coordinates: [coords] },
+          },
+        });
+
+        map.addLayer({
+          id: sid + "-fill",
+          type: "fill",
+          source: sid,
+          paint: {
+            "fill-color": g.color || "#3b82f6",
+            "fill-opacity": 0.08,
+          },
+        });
+
+        map.addLayer({
+          id: sid + "-line",
+          type: "line",
+          source: sid,
+          paint: {
+            "line-color": g.color || "#3b82f6",
+            "line-width": 2,
+            "line-opacity": 0.5,
+            "line-dasharray": [4, 2],
+          },
+        });
+
+        geofenceSourcesRef.current.push(sid);
+      });
+    };
+
+    if (map.isStyleLoaded()) {
+      renderGeofences();
+    }
+    map.on("style.load", renderGeofences);
+    return () => {
+      map.off("style.load", renderGeofences);
+    };
+  }, [geofences]);
+
+  // Geofence violation detection
+  useEffect(() => {
+    if (geofences.length === 0 || vehicles.length === 0) return;
+
+    vehicles.forEach((v) => {
+      if (v.status !== "moving") return;
+
+      geofences.forEach((g) => {
+        if (g.zone_type !== "circle" || g.center_lat == null || g.center_lng == null || !g.radius_km) return;
+
+        const key = `${v.id}-${g.id}`;
+        const inside = isInsideCircle(v.lng, v.lat, g.center_lng, g.center_lat, g.radius_km);
+
+        if (!inside && !violationTrackerRef.current.has(key)) {
+          // Vehicle left the geofence
+          violationTrackerRef.current.add(key);
+          toast({
+            title: `⚠️ Geofence Alert`,
+            description: `${v.name} left "${g.name}" zone`,
+            variant: "destructive",
+          });
+          // Log to DB (fire-and-forget)
+          insertViolation({
+            geofence_id: g.id,
+            vehicle_id: v.id,
+            violation_type: "exit",
+            vehicle_lat: v.lat,
+            vehicle_lng: v.lng,
+            user_id: "00000000-0000-0000-0000-000000000000",
+          }).catch(() => {});
+        } else if (inside && violationTrackerRef.current.has(key)) {
+          // Vehicle re-entered
+          violationTrackerRef.current.delete(key);
+        }
+      });
+    });
+  }, [vehicles, geofences]);
+
   const movingCount = vehicles.filter((v) => v.status === "moving").length;
 
   return (

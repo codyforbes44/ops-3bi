@@ -1,51 +1,45 @@
-import { useEffect, useState } from "react";
+import { useState, useCallback } from "react";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import StatusBadge from "@/components/dashboard/StatusBadge";
 import PageHeader from "@/components/layout/PageHeader";
 import { ResponsiveTable, Column } from "@/components/ui/responsive-table";
 import { AdaptiveDialog } from "@/components/ui/adaptive-dialog";
 import { DataCard } from "@/components/ui/data-card";
-import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { Plus, Users } from "lucide-react";
-import type { Tables, TablesInsert } from "@/integrations/supabase/types";
+import { useDrivers, useAddDriver } from "@/hooks/useDrivers";
+import type { Driver, DriverInsert } from "@/types";
+
+const INITIAL_FORM: Partial<DriverInsert> = { full_name: "", phone: "", email: "", license_number: "" };
+
+const columns: Column<Driver>[] = [
+  { header: "Name", cell: (d) => <span className="font-medium">{d.full_name}</span> },
+  { header: "Email", cell: (d) => d.email || "—" },
+  { header: "Phone", cell: (d) => d.phone || "—" },
+  { header: "License", cell: (d) => <span className="font-mono text-sm">{d.license_number || "—"}</span> },
+  { header: "Status", cell: (d) => <StatusBadge status={d.status} /> },
+];
 
 const Drivers = () => {
-  const [drivers, setDrivers] = useState<Tables<"drivers">[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [fetchError, setFetchError] = useState<string | null>(null);
+  const { data: drivers = [], isLoading, error, refetch } = useDrivers();
+  const addDriver = useAddDriver();
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState<Partial<TablesInsert<"drivers">>>({ full_name: "", phone: "", email: "", license_number: "" });
+  const [form, setForm] = useState<Partial<DriverInsert>>(INITIAL_FORM);
 
-  const fetchData = async () => {
-    setLoading(true);
-    setFetchError(null);
-    const { data, error } = await supabase.from("drivers").select("*").order("created_at", { ascending: false });
-    if (error) { setFetchError(error.message); }
-    else if (data) { setDrivers(data); }
-    setLoading(false);
-  };
-
-  useEffect(() => { fetchData(); }, []);
-
-  const handleAdd = async () => {
+  const handleAdd = useCallback(async () => {
     if (!form.full_name) { toast.error("Name is required"); return; }
-    const { error } = await supabase.from("drivers").insert(form as TablesInsert<"drivers">);
-    if (error) toast.error(error.message);
-    else { toast.success("Driver added"); setOpen(false); setForm({ full_name: "", phone: "", email: "", license_number: "" }); fetchData(); }
-  };
-
-  const columns: Column<Tables<"drivers">>[] = [
-    { header: "Name", cell: (d) => <span className="font-medium">{d.full_name}</span> },
-    { header: "Email", cell: (d) => d.email || "—" },
-    { header: "Phone", cell: (d) => d.phone || "—" },
-    { header: "License", cell: (d) => <span className="font-mono text-sm">{d.license_number || "—"}</span> },
-    { header: "Status", cell: (d) => <StatusBadge status={d.status} /> },
-  ];
+    try {
+      await addDriver.mutateAsync(form as DriverInsert);
+      toast.success("Driver added");
+      setOpen(false);
+      setForm(INITIAL_FORM);
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to add driver");
+    }
+  }, [form, addDriver]);
 
   return (
     <DashboardLayout>
@@ -53,9 +47,7 @@ const Drivers = () => {
         <PageHeader
           title="Driver Management"
           subtitle="Manage your drivers and assignments"
-          actions={
-            <Button onClick={() => setOpen(true)}><Plus className="h-4 w-4 mr-2" /> Add Driver</Button>
-          }
+          actions={<Button onClick={() => setOpen(true)}><Plus className="h-4 w-4 mr-2" /> Add Driver</Button>}
         />
 
         <AdaptiveDialog open={open} onOpenChange={setOpen} title="Add Driver">
@@ -64,7 +56,7 @@ const Drivers = () => {
             <div className="space-y-2"><Label>Email</Label><Input type="email" value={form.email || ""} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="john@company.com" /></div>
             <div className="space-y-2"><Label>Phone</Label><Input value={form.phone || ""} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="+1 555-0123" /></div>
             <div className="space-y-2"><Label>License Number</Label><Input value={form.license_number || ""} onChange={(e) => setForm({ ...form, license_number: e.target.value })} placeholder="DL-123456" /></div>
-            <Button onClick={handleAdd} className="w-full">Add Driver</Button>
+            <Button onClick={handleAdd} className="w-full" disabled={addDriver.isPending}>Add Driver</Button>
           </div>
         </AdaptiveDialog>
 
@@ -72,10 +64,10 @@ const Drivers = () => {
           icon={Users}
           title="Drivers"
           count={drivers.length}
-          loading={loading}
+          loading={isLoading}
           isEmpty={drivers.length === 0}
-          error={fetchError}
-          onRetry={fetchData}
+          error={error?.message ?? null}
+          onRetry={() => refetch()}
           emptyTitle="No drivers yet"
           emptyDescription="Add your first driver to start managing assignments."
           emptyActionLabel="Add Driver"

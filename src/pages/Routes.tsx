@@ -1,69 +1,47 @@
-import { useEffect, useState } from "react";
+import { useState, useCallback } from "react";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import StatusBadge from "@/components/dashboard/StatusBadge";
 import PageHeader from "@/components/layout/PageHeader";
 import { ResponsiveTable, Column } from "@/components/ui/responsive-table";
 import { DataCard } from "@/components/ui/data-card";
-import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { Route as RouteIcon, Zap, Leaf, Loader2 } from "lucide-react";
-import type { Tables } from "@/integrations/supabase/types";
+import { useRoutes, useOptimizeRoute } from "@/hooks/useRoutes";
+import { usePendingShipments } from "@/hooks/useShipments";
+import type { Route } from "@/types";
+
+const columns: Column<Route>[] = [
+  { header: "Name", cell: (r) => <span className="font-medium">{r.name || "Unnamed Route"}</span> },
+  { header: "Distance", cell: (r) => r.total_distance_km ? `${r.total_distance_km} km` : "—" },
+  { header: "Duration", cell: (r) => r.estimated_duration_minutes ? `${r.estimated_duration_minutes} min` : "—" },
+  { header: "Est. Cost", cell: (r) => r.estimated_cost ? `$${r.estimated_cost}` : "—" },
+  { header: "CO₂ Saved", cell: (r) => r.co2_saved_kg ? `${r.co2_saved_kg} kg` : "—" },
+  { header: "Emissions", cell: (r) => r.emissions_kg ? `${r.emissions_kg} kg` : "—" },
+  { header: "Status", cell: (r) => <StatusBadge status={r.status} /> },
+];
 
 const Routes = () => {
-  const [routes, setRoutes] = useState<Tables<"routes">[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [fetchError, setFetchError] = useState<string | null>(null);
+  const { data: routes = [], isLoading, error, refetch } = useRoutes();
+  const { data: pendingShipments = [] } = usePendingShipments();
+  const optimizeRoute = useOptimizeRoute();
   const [greenRouting, setGreenRouting] = useState(false);
-  const [optimizing, setOptimizing] = useState(false);
-  const [pendingShipments, setPendingShipments] = useState<any[]>([]);
 
-  const fetchRoutes = async () => {
-    setLoading(true);
-    setFetchError(null);
-    const { data, error } = await supabase.from("routes").select("*").order("created_at", { ascending: false });
-    if (error) { setFetchError(error.message); }
-    else if (data) { setRoutes(data); }
-    setLoading(false);
-  };
-
-  const fetchPendingShipments = async () => {
-    const { data } = await supabase.from("shipments").select("id, reference_number, origin_address, destination_address").eq("status", "pending").limit(20);
-    if (data) setPendingShipments(data);
-  };
-
-  useEffect(() => { fetchRoutes(); fetchPendingShipments(); }, []);
-
-  const handleOptimize = async () => {
+  const handleOptimize = useCallback(async () => {
     if (pendingShipments.length === 0) { toast.info("No pending shipments to optimize."); return; }
-    setOptimizing(true);
     try {
-      const { data, error } = await supabase.functions.invoke("optimize-route", {
-        body: { shipment_ids: pendingShipments.map((s) => s.id), green_routing: greenRouting },
+      const data = await optimizeRoute.mutateAsync({
+        shipmentIds: pendingShipments.map((s) => s.id),
+        greenRouting,
       });
-      if (error) throw error;
-      if (data?.error) { toast.error(data.limit_reached ? "Monthly limit reached. Upgrade to Pro." : data.error); return; }
-      toast.success(`Route optimized! ${data.optimization_notes || ""}`);
-      fetchRoutes();
-    } catch (e: any) {
-      toast.error(e.message || "Optimization failed");
-    } finally {
-      setOptimizing(false);
+      toast.success(`Route optimized! ${data?.optimization_notes || ""}`);
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Optimization failed");
     }
-  };
-
-  const columns: Column<Tables<"routes">>[] = [
-    { header: "Name", cell: (r) => <span className="font-medium">{r.name || "Unnamed Route"}</span> },
-    { header: "Distance", cell: (r) => r.total_distance_km ? `${r.total_distance_km} km` : "—" },
-    { header: "Duration", cell: (r) => r.estimated_duration_minutes ? `${r.estimated_duration_minutes} min` : "—" },
-    { header: "Est. Cost", cell: (r) => r.estimated_cost ? `$${r.estimated_cost}` : "—" },
-    { header: "CO₂ Saved", cell: (r) => r.co2_saved_kg ? `${r.co2_saved_kg} kg` : "—" },
-    { header: "Emissions", cell: (r) => (r as any).emissions_kg ? `${(r as any).emissions_kg} kg` : "—" },
-    { header: "Status", cell: (r) => <StatusBadge status={r.status} /> },
-  ];
+  }, [pendingShipments, greenRouting, optimizeRoute]);
 
   return (
     <DashboardLayout>
@@ -79,9 +57,9 @@ const Routes = () => {
                   <Leaf className="h-4 w-4 text-secondary" /> <span className="hidden sm:inline">Eco-Friendly</span>
                 </Label>
               </div>
-              <Button size="sm" onClick={handleOptimize} disabled={optimizing}>
-                {optimizing ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Zap className="h-4 w-4 mr-2" />}
-                {optimizing ? "Optimizing..." : "Optimize"}
+              <Button size="sm" onClick={handleOptimize} disabled={optimizeRoute.isPending}>
+                {optimizeRoute.isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Zap className="h-4 w-4 mr-2" />}
+                {optimizeRoute.isPending ? "Optimizing..." : "Optimize"}
               </Button>
             </>
           }
@@ -115,10 +93,10 @@ const Routes = () => {
           icon={RouteIcon}
           title="Routes"
           count={routes.length}
-          loading={loading}
+          loading={isLoading}
           isEmpty={routes.length === 0}
-          error={fetchError}
-          onRetry={fetchRoutes}
+          error={error?.message ?? null}
+          onRetry={() => refetch()}
           emptyTitle="No routes yet"
           emptyDescription="Create shipments and optimize routes to get started."
         >

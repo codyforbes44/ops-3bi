@@ -194,6 +194,27 @@ const Fleet = () => {
           ))}
         </motion.div>
 
+        {/* Bulk Action Bar */}
+        <AnimatePresence>
+          {selectedIds.size > 0 && (
+            <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="flex items-center gap-3 p-3 rounded-lg bg-primary/10 border border-primary/20">
+              <Checkbox checked={selectedIds.size === filteredVehicles.length && filteredVehicles.length > 0} onCheckedChange={toggleSelectAll} />
+              <span className="text-sm font-medium">{selectedIds.size} selected</span>
+              <div className="flex-1" />
+              <Button size="sm" variant="outline" onClick={() => handleBulkStatus("maintenance")} disabled={bulkUpdate.isPending}>
+                <Wrench className="h-3.5 w-3.5 mr-1" /> Maintenance
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => handleBulkStatus("offline")} disabled={bulkUpdate.isPending}>
+                <AlertTriangle className="h-3.5 w-3.5 mr-1" /> Offline
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => handleBulkStatus("available")} disabled={bulkUpdate.isPending}>
+                <CheckCircle2 className="h-3.5 w-3.5 mr-1" /> Available
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setSelectedIds(new Set())}>Clear</Button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         {/* Search & View Toggle */}
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex items-center gap-3">
           <div className="relative flex-1">

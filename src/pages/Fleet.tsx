@@ -83,7 +83,6 @@ const Fleet = () => {
   const predictMaintenance = usePredictMaintenance();
   const { formatDistanceShort } = useDistanceUnit();
   const columns = useMemo(() => makeColumns(formatDistanceShort), [formatDistanceShort]);
-  const predictMaintenance = usePredictMaintenance();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<Partial<VehicleInsert>>(INITIAL_FORM);
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");

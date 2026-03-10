@@ -65,7 +65,9 @@ const RouteMapSection = () => {
   const markersRef = useRef<mapboxgl.Marker[]>([]);
   const vehicleMarkersRef = useRef<Map<string, mapboxgl.Marker>>(new Map());
   const geofenceSourcesRef = useRef<string[]>([]);
-  const violationTrackerRef = useRef<Set<string>>(new Set()); // track "vehicleId-geofenceId" already alerted
+  const violationTrackerRef = useRef<Set<string>>(new Set());
+  const trailsRef = useRef<Map<string, [number, number][]>>(new Map()); // vehicleId -> [[lng,lat],...]
+  const trailSourcesRef = useRef<Set<string>>(new Set());
   const mapStyle = useMapboxStyle();
   const vehicles = useVehicleTracking(true);
   const { data: geofences = [], refetch: refetchGeofences } = useGeofences();

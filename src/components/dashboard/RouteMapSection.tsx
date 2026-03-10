@@ -295,7 +295,7 @@ const RouteMapSection = () => {
           offset: 14,
           closeButton: false,
           className: "mapbox-vehicle-popup",
-        }).setHTML(vehiclePopupHtml(v));
+        }).setHTML(vehiclePopupHtml(v, fmtSpeed, fmtDist));
 
         const marker = new mapboxgl.Marker(el)
           .setLngLat([v.lng, v.lat])

@@ -1,14 +1,19 @@
-import { format, differenceInDays } from "date-fns";
+import { useState } from "react";
+import { format, differenceInDays, isBefore, addDays } from "date-fns";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { Separator } from "@/components/ui/separator";
+import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Truck, Navigation, Pause, StopCircle, Fuel, Gauge, Wrench,
-  MapPin, Compass, Calendar, AlertTriangle, Activity,
+  MapPin, Compass, Calendar as CalendarIcon, AlertTriangle, Activity, CalendarPlus, Check,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "@/hooks/use-toast";
 import type { TrackedVehicle } from "@/hooks/useVehicleTracking";
 
 interface VehicleDetailDrawerProps {
@@ -35,6 +40,10 @@ function MetricRow({ icon: Icon, label, value, alert }: { icon: React.ElementTyp
 }
 
 export default function VehicleDetailDrawer({ vehicle, open, onClose, trailPoints = [] }: VehicleDetailDrawerProps) {
+  const [saving, setSaving] = useState(false);
+  const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
+  const [datePickerOpen, setDatePickerOpen] = useState(false);
+
   if (!vehicle) return null;
 
   const cfg = statusConfig[vehicle.status];
@@ -47,6 +56,32 @@ export default function VehicleDetailDrawer({ vehicle, open, onClose, trailPoint
     ? differenceInDays(new Date(), new Date(vehicle.last_maintenance_date))
     : null;
   const isOverdue = maintenanceDaysAgo != null && maintenanceDaysAgo > 90;
+
+  const nextMaintDate = vehicle.next_maintenance_date ? new Date(vehicle.next_maintenance_date) : null;
+  const daysUntilNext = nextMaintDate ? differenceInDays(nextMaintDate, new Date()) : null;
+  const isUpcoming = daysUntilNext != null && daysUntilNext >= 0 && daysUntilNext <= 7;
+  const isPastDue = daysUntilNext != null && daysUntilNext < 0;
+
+  const handleSaveDate = async () => {
+    if (!selectedDate || vehicle.id.startsWith("demo-")) {
+      toast({ title: "Demo mode", description: "Scheduling is disabled for demo vehicles.", variant: "destructive" });
+      return;
+    }
+    setSaving(true);
+    const { error } = await supabase
+      .from("vehicles")
+      .update({ next_maintenance_date: format(selectedDate, "yyyy-MM-dd") })
+      .eq("id", vehicle.id);
+    setSaving(false);
+
+    if (error) {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "Maintenance scheduled", description: `${vehicle.name} scheduled for ${format(selectedDate, "MMM d, yyyy")}` });
+      setDatePickerOpen(false);
+      setSelectedDate(undefined);
+    }
+  };
 
   return (
     <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
@@ -74,7 +109,7 @@ export default function VehicleDetailDrawer({ vehicle, open, onClose, trailPoint
         <ScrollArea className="flex-1">
           <div className="px-6 py-5 space-y-6">
             {/* Alerts */}
-            {(isLowFuel || isOverdue) && (
+            {(isLowFuel || isOverdue || isPastDue) && (
               <div className="space-y-2">
                 {isLowFuel && (
                   <div className="flex items-center gap-2 rounded-lg bg-destructive/10 border border-destructive/20 px-3 py-2.5 text-sm text-destructive">
@@ -88,6 +123,12 @@ export default function VehicleDetailDrawer({ vehicle, open, onClose, trailPoint
                     <span>Maintenance overdue — {maintenanceDaysAgo} days since last service</span>
                   </div>
                 )}
+                {isPastDue && (
+                  <div className="flex items-center gap-2 rounded-lg bg-destructive/10 border border-destructive/20 px-3 py-2.5 text-sm text-destructive">
+                    <CalendarIcon className="h-4 w-4 shrink-0" />
+                    <span>Scheduled maintenance is {Math.abs(daysUntilNext!)} days past due</span>
+                  </div>
+                )}
               </div>
             )}
 
@@ -97,33 +138,15 @@ export default function VehicleDetailDrawer({ vehicle, open, onClose, trailPoint
                 Live Metrics
               </h3>
               <div className="rounded-lg border border-border/50 divide-y divide-border/50">
-                <MetricRow
-                  icon={Navigation}
-                  label="Speed"
-                  value={vehicle.speed_kmh > 0 ? `${Math.round(vehicle.speed_kmh)} km/h` : "Stationary"}
-                />
-                <MetricRow
-                  icon={Compass}
-                  label="Heading"
-                  value={`${Math.round(vehicle.heading)}°`}
-                />
-                <MetricRow
-                  icon={MapPin}
-                  label="Position"
-                  value={
-                    <span className="font-mono text-xs">
-                      {vehicle.lat.toFixed(5)}, {vehicle.lng.toFixed(5)}
-                    </span>
-                  }
-                />
+                <MetricRow icon={Navigation} label="Speed" value={vehicle.speed_kmh > 0 ? `${Math.round(vehicle.speed_kmh)} km/h` : "Stationary"} />
+                <MetricRow icon={Compass} label="Heading" value={`${Math.round(vehicle.heading)}°`} />
+                <MetricRow icon={MapPin} label="Position" value={<span className="font-mono text-xs">{vehicle.lat.toFixed(5)}, {vehicle.lng.toFixed(5)}</span>} />
               </div>
             </section>
 
             {/* Fuel */}
             <section>
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">
-                Fuel Level
-              </h3>
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">Fuel Level</h3>
               <div className="rounded-lg border border-border/50 p-3 space-y-2">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -132,54 +155,96 @@ export default function VehicleDetailDrawer({ vehicle, open, onClose, trailPoint
                       {vehicle.fuel_level != null ? `${Math.round(vehicle.fuel_level)}%` : "—"}
                     </span>
                   </div>
-                  {isLowFuel && (
-                    <Badge variant="destructive" className="text-[10px]">Refuel Needed</Badge>
-                  )}
+                  {isLowFuel && <Badge variant="destructive" className="text-[10px]">Refuel Needed</Badge>}
                 </div>
-                <Progress
-                  value={fuelLevel}
-                  className="h-2"
+                <Progress value={fuelLevel} className="h-2" />
+              </div>
+            </section>
+
+            {/* Maintenance Scheduling */}
+            <section>
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">
+                Maintenance Schedule
+              </h3>
+              <div className="rounded-lg border border-border/50 divide-y divide-border/50">
+                <MetricRow
+                  icon={CalendarIcon}
+                  label="Last Maintenance"
+                  value={vehicle.last_maintenance_date ? format(new Date(vehicle.last_maintenance_date), "MMM d, yyyy") : "—"}
+                  alert={isOverdue}
                 />
+                {maintenanceDaysAgo != null && (
+                  <MetricRow icon={Wrench} label="Days Since Service" value={`${maintenanceDaysAgo} days`} alert={isOverdue} />
+                )}
+                <div className="flex items-center gap-3 py-2.5 px-1">
+                  <CalendarPlus className="h-4 w-4 text-muted-foreground shrink-0" />
+                  <span className="text-sm text-muted-foreground flex-1">Next Scheduled</span>
+                  <span className={cn(
+                    "text-sm font-medium",
+                    isPastDue && "text-destructive",
+                    isUpcoming && "text-warning",
+                  )}>
+                    {nextMaintDate ? format(nextMaintDate, "MMM d, yyyy") : "Not set"}
+                  </span>
+                </div>
+                {daysUntilNext != null && daysUntilNext >= 0 && (
+                  <MetricRow
+                    icon={CalendarIcon}
+                    label="Days Until Service"
+                    value={
+                      <Badge variant={isUpcoming ? "secondary" : "outline"} className={cn("text-xs", isUpcoming && "bg-warning/15 text-warning border-warning/30")}>
+                        {daysUntilNext} day{daysUntilNext !== 1 ? "s" : ""}
+                      </Badge>
+                    }
+                  />
+                )}
+              </div>
+
+              {/* Schedule / Reschedule button */}
+              <div className="mt-3">
+                <Popover open={datePickerOpen} onOpenChange={setDatePickerOpen}>
+                  <PopoverTrigger asChild>
+                    <Button variant="outline" size="sm" className="w-full gap-2">
+                      <CalendarPlus className="h-4 w-4" />
+                      {nextMaintDate ? "Reschedule Maintenance" : "Schedule Maintenance"}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="center">
+                    <Calendar
+                      mode="single"
+                      selected={selectedDate}
+                      onSelect={setSelectedDate}
+                      disabled={(date) => isBefore(date, addDays(new Date(), -1))}
+                      initialFocus
+                      className={cn("p-3 pointer-events-auto")}
+                    />
+                    {selectedDate && (
+                      <div className="px-3 pb-3 flex gap-2">
+                        <Button size="sm" className="flex-1 gap-1" onClick={handleSaveDate} disabled={saving}>
+                          <Check className="h-3.5 w-3.5" />
+                          {saving ? "Saving…" : `Schedule ${format(selectedDate, "MMM d")}`}
+                        </Button>
+                        <Button size="sm" variant="ghost" onClick={() => { setSelectedDate(undefined); setDatePickerOpen(false); }}>
+                          Cancel
+                        </Button>
+                      </div>
+                    )}
+                  </PopoverContent>
+                </Popover>
               </div>
             </section>
 
             {/* Vehicle Stats */}
             <section>
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">
-                Vehicle Stats
-              </h3>
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">Vehicle Stats</h3>
               <div className="rounded-lg border border-border/50 divide-y divide-border/50">
-                <MetricRow
-                  icon={Gauge}
-                  label="Mileage"
-                  value={vehicle.mileage_km != null ? `${vehicle.mileage_km.toLocaleString()} km` : "—"}
-                />
-                <MetricRow
-                  icon={Calendar}
-                  label="Last Maintenance"
-                  value={
-                    vehicle.last_maintenance_date
-                      ? format(new Date(vehicle.last_maintenance_date), "MMM d, yyyy")
-                      : "—"
-                  }
-                  alert={isOverdue}
-                />
-                {maintenanceDaysAgo != null && (
-                  <MetricRow
-                    icon={Wrench}
-                    label="Days Since Service"
-                    value={`${maintenanceDaysAgo} days`}
-                    alert={isOverdue}
-                  />
-                )}
+                <MetricRow icon={Gauge} label="Mileage" value={vehicle.mileage_km != null ? `${vehicle.mileage_km.toLocaleString()} km` : "—"} />
               </div>
             </section>
 
             {/* Trail History */}
             <section>
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">
-                Trail History
-              </h3>
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">Trail History</h3>
               {trailPoints.length > 1 ? (
                 <div className="rounded-lg border border-border/50 p-3 space-y-2">
                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -188,18 +253,10 @@ export default function VehicleDetailDrawer({ vehicle, open, onClose, trailPoint
                   </div>
                   <div className="max-h-32 overflow-y-auto space-y-1">
                     {trailPoints.slice(-10).reverse().map((pt, i) => (
-                      <div
-                        key={i}
-                        className="flex items-center gap-2 text-xs text-muted-foreground font-mono"
-                      >
-                        <div className={cn(
-                          "h-1.5 w-1.5 rounded-full shrink-0",
-                          i === 0 ? "bg-primary" : "bg-muted-foreground/30"
-                        )} />
+                      <div key={i} className="flex items-center gap-2 text-xs text-muted-foreground font-mono">
+                        <div className={cn("h-1.5 w-1.5 rounded-full shrink-0", i === 0 ? "bg-primary" : "bg-muted-foreground/30")} />
                         <span>{pt[1].toFixed(5)}, {pt[0].toFixed(5)}</span>
-                        {i === 0 && (
-                          <Badge variant="outline" className="text-[9px] ml-auto h-4">Latest</Badge>
-                        )}
+                        {i === 0 && <Badge variant="outline" className="text-[9px] ml-auto h-4">Latest</Badge>}
                       </div>
                     ))}
                   </div>

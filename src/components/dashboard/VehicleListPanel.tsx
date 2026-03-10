@@ -21,11 +21,13 @@ const statusConfig = {
 const LOW_FUEL_THRESHOLD = 25;
 const MAINTENANCE_OVERDUE_DAYS = 0; // 0 = past date means overdue
 
-function getAlerts(v: TrackedVehicle): { lowFuel: boolean; overdueMaintenance: boolean } {
+function getAlerts(v: TrackedVehicle): { lowFuel: boolean; overdueMaintenance: boolean; maintenanceSoon: boolean } {
   const lowFuel = v.fuel_level != null && v.fuel_level < LOW_FUEL_THRESHOLD;
   const overdueMaintenance = v.last_maintenance_date != null &&
-    new Date(v.last_maintenance_date).getTime() < Date.now() - 90 * 24 * 60 * 60 * 1000; // >90 days ago
-  return { lowFuel, overdueMaintenance };
+    new Date(v.last_maintenance_date).getTime() < Date.now() - 90 * 24 * 60 * 60 * 1000;
+  const maintenanceSoon = v.next_maintenance_date != null &&
+    new Date(v.next_maintenance_date).getTime() <= Date.now() + 7 * 24 * 60 * 60 * 1000;
+  return { lowFuel, overdueMaintenance, maintenanceSoon };
 }
 
 export default function VehicleListPanel({ vehicles, selectedId, onSelect, onOpenDetail }: VehicleListPanelProps) {
@@ -117,7 +119,7 @@ function VehicleRow({
 }) {
   const cfg = statusConfig[vehicle.status];
   const alerts = getAlerts(vehicle);
-  const hasAlert = alerts.lowFuel || alerts.overdueMaintenance;
+  const hasAlert = alerts.lowFuel || alerts.overdueMaintenance || alerts.maintenanceSoon;
 
   return (
     <TooltipProvider delayDuration={300}>
@@ -173,6 +175,17 @@ function VehicleRow({
                     </span>
                   </TooltipTrigger>
                   <TooltipContent side="right" className="text-xs">Maintenance overdue (&gt;90 days)</TooltipContent>
+                </Tooltip>
+              )}
+              {alerts.maintenanceSoon && !alerts.overdueMaintenance && (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span className="inline-flex items-center gap-0.5 text-[9px] font-medium text-primary bg-primary/10 rounded px-1 py-px">
+                      <Wrench className="h-2.5 w-2.5" />
+                      Soon
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent side="right" className="text-xs">Maintenance due within 7 days</TooltipContent>
                 </Tooltip>
               )}
             </div>

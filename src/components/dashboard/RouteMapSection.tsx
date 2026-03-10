@@ -312,7 +312,7 @@ const RouteMapSection = () => {
         vehicleMarkersRef.current.set(v.id, marker);
       }
     });
-  }, [vehicles]);
+  }, [vehicles, fmtSpeed, fmtDist]);
 
   // Vehicle trail rendering
   const TRAIL_MAX_POINTS = 80;

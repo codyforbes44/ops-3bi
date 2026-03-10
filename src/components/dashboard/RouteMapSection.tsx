@@ -52,12 +52,33 @@ const statusBgClasses: Record<string, string> = {
 const RouteMapSection = () => {
   const [filter, setFilter] = useState<string>("all");
   const [search, setSearch] = useState("");
+  const [selectedVehicleId, setSelectedVehicleId] = useState<string | null>(null);
   const mapContainer = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const markersRef = useRef<mapboxgl.Marker[]>([]);
   const vehicleMarkersRef = useRef<Map<string, mapboxgl.Marker>>(new Map());
   const mapStyle = useMapboxStyle();
   const vehicles = useVehicleTracking(true);
+
+  // Handle vehicle selection — fly to it and open popup
+  const handleSelectVehicle = useCallback((id: string) => {
+    setSelectedVehicleId((prev) => (prev === id ? null : id));
+    const v = vehicles.find((v) => v.id === id);
+    const map = mapRef.current;
+    if (!v || !map) return;
+
+    map.flyTo({ center: [v.lng, v.lat], zoom: 14, duration: 800 });
+
+    // Open the popup for the selected vehicle
+    const marker = vehicleMarkersRef.current.get(id);
+    if (marker) {
+      // Close all other popups
+      vehicleMarkersRef.current.forEach((m, mId) => {
+        if (mId !== id && m.getPopup()?.isOpen()) m.togglePopup();
+      });
+      if (!marker.getPopup()?.isOpen()) marker.togglePopup();
+    }
+  }, [vehicles]);
 
   const filteredPins = pins.filter((p) => {
     if (filter !== "all" && p.status !== filter) return false;

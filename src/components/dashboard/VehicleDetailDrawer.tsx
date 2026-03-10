@@ -7,13 +7,15 @@ import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   Truck, Navigation, Pause, StopCircle, Fuel, Gauge, Wrench,
-  MapPin, Compass, Calendar as CalendarIcon, AlertTriangle, Activity, CalendarPlus, Check,
+  MapPin, Compass, Calendar as CalendarIcon, AlertTriangle, Activity, CalendarPlus, Check, UserRound,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
+import { useDrivers } from "@/hooks/useDrivers";
 import type { TrackedVehicle } from "@/hooks/useVehicleTracking";
 
 interface VehicleDetailDrawerProps {
@@ -41,10 +43,14 @@ function MetricRow({ icon: Icon, label, value, alert }: { icon: React.ElementTyp
 
 export default function VehicleDetailDrawer({ vehicle, open, onClose, trailPoints = [] }: VehicleDetailDrawerProps) {
   const [saving, setSaving] = useState(false);
+  const [assigningDriver, setAssigningDriver] = useState(false);
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
   const [datePickerOpen, setDatePickerOpen] = useState(false);
+  const { data: drivers = [] } = useDrivers();
 
   if (!vehicle) return null;
+
+  const assignedDriverId = drivers.find((d) => d.vehicle_id === vehicle.id)?.id ?? null;
 
   const cfg = statusConfig[vehicle.status];
   const StatusIcon = cfg.icon;
@@ -231,6 +237,54 @@ export default function VehicleDetailDrawer({ vehicle, open, onClose, trailPoint
                     )}
                   </PopoverContent>
                 </Popover>
+              </div>
+            </section>
+
+            {/* Driver Assignment */}
+            <section>
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">Driver Assignment</h3>
+              <div className="rounded-lg border border-border/50 p-3 space-y-3">
+                <div className="flex items-center gap-2 text-sm">
+                  <UserRound className="h-4 w-4 text-muted-foreground" />
+                  <span className="text-muted-foreground">Assigned:</span>
+                  <span className="font-medium">{vehicle.driver || "Unassigned"}</span>
+                </div>
+                <Select
+                  value={assignedDriverId ?? "unassigned"}
+                  onValueChange={async (val) => {
+                    if (vehicle.id.startsWith("demo-")) {
+                      toast({ title: "Demo mode", description: "Driver assignment is disabled for demo vehicles.", variant: "destructive" });
+                      return;
+                    }
+                    setAssigningDriver(true);
+                    await supabase.from("drivers").update({ vehicle_id: null }).eq("vehicle_id", vehicle.id);
+                    if (val !== "unassigned") {
+                      const { error } = await supabase.from("drivers").update({ vehicle_id: vehicle.id }).eq("id", val);
+                      if (error) {
+                        toast({ title: "Error", description: error.message, variant: "destructive" });
+                      } else {
+                        const d = drivers.find((dr) => dr.id === val);
+                        toast({ title: "Driver assigned", description: `${d?.full_name} assigned to ${vehicle.name}` });
+                      }
+                    } else {
+                      toast({ title: "Driver unassigned", description: `${vehicle.name} is now unassigned` });
+                    }
+                    setAssigningDriver(false);
+                  }}
+                  disabled={assigningDriver}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Select a driver" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="unassigned">Unassigned</SelectItem>
+                    {drivers.map((d) => (
+                      <SelectItem key={d.id} value={d.id}>
+                        {d.full_name} {d.status !== "offline" ? `(${d.status})` : ""}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </section>
 

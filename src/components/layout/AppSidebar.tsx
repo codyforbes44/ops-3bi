@@ -36,6 +36,7 @@ const AppSidebar = () => {
     { label: "CRM", icon: Link2, path: "/crm" },
     { label: "ERP", icon: Boxes, path: "/erp" },
     { label: "Analytics", icon: BarChart3, path: "/analytics" },
+    { label: "Violations", icon: ShieldAlert, path: "/violations" },
     { label: "Settings", icon: Settings, path: "/settings" },
   ];
 

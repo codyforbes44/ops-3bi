@@ -34,6 +34,14 @@ export function useAddVehicle() {
   });
 }
 
+export function useBulkUpdateVehicleStatus() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ ids, status }: { ids: string[]; status: string }) => updateVehiclesStatus(ids, status),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.vehicles }),
+  });
+}
+
 export function usePredictMaintenance() {
   return useMutation<MaintenancePrediction[], Error>({
     mutationFn: invokePredictMaintenance,

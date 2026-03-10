@@ -30,6 +30,7 @@ import { cn } from "@/lib/utils";
 import MaintenanceCalendar from "@/components/fleet/MaintenanceCalendar";
 import VehicleHealthCards from "@/components/fleet/VehicleHealthCards";
 import DVIRChecklist from "@/components/fleet/DVIRChecklist";
+import PredictiveMaintenancePanel from "@/components/fleet/PredictiveMaintenancePanel";
 import VehicleUtilizationChart from "@/components/fleet/VehicleUtilizationChart";
 import { useDistanceUnit } from "@/hooks/useDistanceUnit";
 import { useWeightUnit } from "@/hooks/useWeightUnit";

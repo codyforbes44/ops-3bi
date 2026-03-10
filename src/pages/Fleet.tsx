@@ -296,6 +296,9 @@ const Fleet = () => {
           </DataCard>
         )}
 
+        {/* Maintenance Calendar */}
+        {vehicles.length > 0 && <MaintenanceCalendar vehicles={vehicles} />}
+
         {/* Fleet Utilization Chart */}
         {utilizationData.length > 0 && (
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>

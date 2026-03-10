@@ -25,6 +25,10 @@ import { cn } from "@/lib/utils";
 import { MAPBOX_TOKEN } from "@/lib/mapbox";
 import { useMapboxStyle } from "@/hooks/useMapboxTheme";
 import { useDistanceUnit } from "@/hooks/useDistanceUnit";
+import RouteStopList from "@/components/routes/RouteStopList";
+import RouteComparison from "@/components/routes/RouteComparison";
+import RouteTemplates from "@/components/routes/RouteTemplates";
+import AIDispatchPanel from "@/components/routes/AIDispatchPanel";
 
 const statusFilters = ["all", "draft", "optimized", "active", "completed", "cancelled"] as const;
 
@@ -93,114 +97,63 @@ const Routes = () => {
   const handleOptimize = useCallback(async () => {
     if (pendingShipments.length === 0) { toast.info("No pending shipments to optimize."); return; }
     try {
-      const data = await optimizeRoute.mutateAsync({
-        shipmentIds: pendingShipments.map((s) => s.id),
-        greenRouting,
-      });
+      const data = await optimizeRoute.mutateAsync({ shipmentIds: pendingShipments.map((s) => s.id), greenRouting });
       toast.success(`Route optimized! ${data?.optimization_notes || ""}`);
-    } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : "Optimization failed");
-    }
+    } catch (err: unknown) { toast.error(err instanceof Error ? err.message : "Optimization failed"); }
   }, [pendingShipments, greenRouting, optimizeRoute]);
 
-  const toggleSelect = (id: string) => {
-    setSelectedRoutes((prev) => {
-      const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
-      return next;
-    });
-  };
-
-  // Initialize map
   useEffect(() => {
     if (!mapContainer.current || mapRef.current) return;
-
     mapboxgl.accessToken = MAPBOX_TOKEN;
-    const map = new mapboxgl.Map({
-      container: mapContainer.current,
-      style: mapStyle,
-      center: [-87.63, 41.87],
-      zoom: 10,
-      scrollZoom: false,
-      attributionControl: false,
-    });
-
+    const map = new mapboxgl.Map({ container: mapContainer.current, style: mapStyle, center: [-87.63, 41.87], zoom: 10, scrollZoom: false, attributionControl: false });
     map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "top-left");
     mapRef.current = map;
-
     return () => { map.remove(); mapRef.current = null; };
   }, []);
 
-  // Update theme
-  useEffect(() => {
-    if (mapRef.current) mapRef.current.setStyle(mapStyle);
-  }, [mapStyle]);
+  useEffect(() => { if (mapRef.current) mapRef.current.setStyle(mapStyle); }, [mapStyle]);
 
-  // Show selected route waypoints on map
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-
     const renderRoute = () => {
-      // Clean up old layers/sources
       if (map.getLayer("selected-route-line")) map.removeLayer("selected-route-line");
       if (map.getSource("selected-route")) map.removeSource("selected-route");
-
       if (!selectedRoute?.waypoints) return;
-
-      const waypoints = selectedRoute.waypoints as Array<{ lat: number; lng: number; label?: string }>;
+      const waypoints = selectedRoute.waypoints as Array<{ lat: number; lng: number }>;
       if (!Array.isArray(waypoints) || waypoints.length < 2) return;
-
       const coordinates = waypoints.map((w) => [w.lng, w.lat]);
-
-      map.addSource("selected-route", {
-        type: "geojson",
-        data: {
-          type: "Feature", properties: {},
-          geometry: { type: "LineString", coordinates },
-        },
-      });
-
-      map.addLayer({
-        id: "selected-route-line", type: "line", source: "selected-route",
-        paint: { "line-color": "#3b82f6", "line-width": 3, "line-opacity": 0.8 },
-      });
-
+      map.addSource("selected-route", { type: "geojson", data: { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates } } });
+      map.addLayer({ id: "selected-route-line", type: "line", source: "selected-route", paint: { "line-color": "#3b82f6", "line-width": 3, "line-opacity": 0.8 } });
       const bounds = new mapboxgl.LngLatBounds();
       coordinates.forEach((c) => bounds.extend(c as [number, number]));
       map.fitBounds(bounds, { padding: 40 });
     };
-
     if (map.isStyleLoaded()) renderRoute();
     map.on("style.load", renderRoute);
-
     return () => { map.off("style.load", renderRoute); };
   }, [selectedRoute]);
 
   return (
     <DashboardLayout>
       <div className="space-y-5 sm:space-y-6">
-        <PageHeader
-          title="Route Optimization"
-          subtitle="Plan and optimize delivery routes"
-          actions={
-            <>
-              <div className="flex items-center gap-2">
-                <Switch id="green-routing" checked={greenRouting} onCheckedChange={setGreenRouting} />
-                <Label htmlFor="green-routing" className="flex items-center gap-1 text-sm cursor-pointer">
-                  <Leaf className="h-4 w-4 text-secondary" /> <span className="hidden sm:inline">Eco</span>
-                </Label>
-              </div>
-              <Button variant="outline" size="sm" onClick={() => toast.info("Create route wizard coming soon")}>
-                <Plus className="h-4 w-4 mr-1" /> <span className="hidden sm:inline">New Route</span>
-              </Button>
-              <Button size="sm" onClick={handleOptimize} disabled={optimizeRoute.isPending}>
-                {optimizeRoute.isPending ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Zap className="h-4 w-4 mr-1" />}
-                Optimize
-              </Button>
-            </>
-          }
-        />
+        <PageHeader title="Route Optimization" subtitle="Plan and optimize delivery routes" actions={
+          <>
+            <div className="flex items-center gap-2">
+              <Switch id="green-routing" checked={greenRouting} onCheckedChange={setGreenRouting} />
+              <Label htmlFor="green-routing" className="flex items-center gap-1 text-sm cursor-pointer">
+                <Leaf className="h-4 w-4 text-secondary" /> <span className="hidden sm:inline">Eco</span>
+              </Label>
+            </div>
+            <Button variant="outline" size="sm" onClick={() => toast.info("Create route wizard coming soon")}>
+              <Plus className="h-4 w-4 mr-1" /> <span className="hidden sm:inline">New Route</span>
+            </Button>
+            <Button size="sm" onClick={handleOptimize} disabled={optimizeRoute.isPending}>
+              {optimizeRoute.isPending ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Zap className="h-4 w-4 mr-1" />}
+              Optimize
+            </Button>
+          </>
+        } />
 
         {/* Search & Filters */}
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col sm:flex-row gap-3">
@@ -210,40 +163,23 @@ const Routes = () => {
           </div>
           <div className="flex gap-2 overflow-x-auto">
             {statusFilters.map((s) => (
-              <Button
-                key={s}
-                variant={statusFilter === s ? "default" : "outline"}
-                size="sm"
-                className="h-9 capitalize text-xs shrink-0"
-                onClick={() => setStatusFilter(s)}
-              >
+              <Button key={s} variant={statusFilter === s ? "default" : "outline"} size="sm" className="h-9 capitalize text-xs shrink-0" onClick={() => setStatusFilter(s)}>
                 {s}
               </Button>
             ))}
           </div>
         </motion.div>
 
-        {/* Bulk Actions */}
-        <AnimatePresence>
-          {selectedRoutes.size > 0 && (
-            <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
-              <Card className="border-primary/30 bg-primary/5">
-                <CardContent className="py-2.5 px-4 flex items-center justify-between">
-                  <span className="text-sm font-medium">{selectedRoutes.size} selected</span>
-                  <div className="flex gap-2">
-                    <Button size="sm" variant="outline" className="h-7 text-xs"><UserPlus className="h-3 w-3 mr-1" />Assign</Button>
-                    <Button size="sm" variant="outline" className="h-7 text-xs"><Zap className="h-3 w-3 mr-1" />Optimize</Button>
-                    <Button size="sm" variant="outline" className="h-7 text-xs"><Archive className="h-3 w-3 mr-1" />Archive</Button>
-                  </div>
-                </CardContent>
-              </Card>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Map + Route Detail */}
+        {/* Multi-Stop Optimizer + Templates */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          {/* Map Preview */}
+          <div className="lg:col-span-2">
+            <RouteStopList onOptimize={() => toast.success("Stops reordered by optimal sequence")} />
+          </div>
+          <RouteTemplates />
+        </div>
+
+        {/* Map + Route Comparison + AI Dispatch */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="lg:col-span-2">
             <Card className="overflow-hidden">
               <div className="relative h-48 sm:h-64">
@@ -254,79 +190,53 @@ const Routes = () => {
                       <RouteIcon className="h-6 w-6 text-primary" />
                     </div>
                     <p className="font-display font-semibold text-sm">Route Visualization</p>
-                    <p className="text-muted-foreground text-xs text-center max-w-xs">Select a route to preview, or run optimization to generate new routes.</p>
+                    <p className="text-muted-foreground text-xs text-center max-w-xs">Select a route to preview.</p>
                   </div>
                 )}
               </div>
             </Card>
           </motion.div>
-
-          {/* Route Detail / Stats */}
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
-            <Card className="h-full">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-medium flex items-center gap-2">
-                  <Gauge className="h-4 w-4 text-primary" /> Route Stats
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {[
-                  { label: "Total Routes", value: routes.length },
-                  { label: "Active", value: routes.filter((r) => r.status === "active").length },
-                  { label: "Optimized", value: routes.filter((r) => r.status === "optimized").length },
-                  { label: "Pending Shipments", value: pendingShipments.length },
-                ].map((stat) => (
-                  <div key={stat.label} className="flex items-center justify-between py-2 border-b border-border/50 last:border-0">
-                    <span className="text-xs text-muted-foreground">{stat.label}</span>
-                    <span className="text-sm font-bold">{stat.value}</span>
-                  </div>
-                ))}
-                {routes.some((r) => r.co2_saved_kg) && (
-                  <div className="pt-2 p-3 rounded-lg bg-success/10 border border-success/20">
-                    <div className="flex items-center gap-2">
-                      <Sparkles className="h-4 w-4 text-success" />
-                      <span className="text-xs font-medium text-success">AI Insight</span>
-                    </div>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      Route optimization has saved {routes.reduce((sum, r) => sum + (r.co2_saved_kg || 0), 0)} kg CO₂ total.
-                    </p>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </motion.div>
+          <RouteComparison />
         </div>
+
+        {/* AI Dispatch Recommendations */}
+        <AIDispatchPanel />
 
         {/* Pending shipments info */}
         {pendingShipments.length > 0 && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-            <Card className="border-warning/30 bg-warning/5">
-              <CardContent className="py-3 flex items-center gap-3">
-                <Clock className="h-4 w-4 text-warning shrink-0" />
-                <p className="text-sm text-muted-foreground">
-                  <span className="font-medium text-foreground">{pendingShipments.length}</span> pending shipments ready for optimization
-                </p>
-              </CardContent>
-            </Card>
-          </motion.div>
+          <Card className="border-warning/30 bg-warning/5">
+            <CardContent className="py-3 flex items-center gap-3">
+              <Clock className="h-4 w-4 text-warning shrink-0" />
+              <p className="text-sm text-muted-foreground">
+                <span className="font-medium text-foreground">{pendingShipments.length}</span> pending shipments ready for optimization
+              </p>
+            </CardContent>
+          </Card>
         )}
 
+        {/* Route Stats */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {[
+            { label: "Total Routes", value: routes.length },
+            { label: "Active", value: routes.filter((r) => r.status === "active").length },
+            { label: "Optimized", value: routes.filter((r) => r.status === "optimized").length },
+            { label: "CO₂ Saved", value: `${routes.reduce((sum, r) => sum + (r.co2_saved_kg || 0), 0)} kg` },
+          ].map((stat) => (
+            <Card key={stat.label}>
+              <CardContent className="p-3 text-center">
+                <p className="text-xs text-muted-foreground">{stat.label}</p>
+                <p className="text-lg font-bold mt-1">{stat.value}</p>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+
         {/* Route Table */}
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
-          <DataCard
-            icon={RouteIcon}
-            title="Routes"
-            count={filteredRoutes.length}
-            loading={isLoading}
-            isEmpty={filteredRoutes.length === 0}
-            error={error?.message ?? null}
-            onRetry={() => refetch()}
-            emptyTitle="No routes found"
-            emptyDescription={search || statusFilter !== "all" ? "Try adjusting your filters." : "Create shipments and optimize routes to get started."}
-          >
-            <ResponsiveTable data={filteredRoutes} columns={columns} keyExtractor={(r) => r.id} />
-          </DataCard>
-        </motion.div>
+        <DataCard icon={RouteIcon} title="Routes" count={filteredRoutes.length} loading={isLoading} isEmpty={filteredRoutes.length === 0}
+          error={error?.message ?? null} onRetry={() => refetch()} emptyTitle="No routes found"
+          emptyDescription={search || statusFilter !== "all" ? "Try adjusting your filters." : "Create shipments and optimize routes to get started."}>
+          <ResponsiveTable data={filteredRoutes} columns={columns} keyExtractor={(r) => r.id} />
+        </DataCard>
       </div>
     </DashboardLayout>
   );

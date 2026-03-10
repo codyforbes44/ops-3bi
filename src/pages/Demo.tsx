@@ -186,11 +186,11 @@ const Demo = () => {
             </Button>
             <div className="flex items-center gap-2">
               <Truck className="h-5 w-5 text-primary" />
-              <span className="font-display text-lg font-bold">3BI.AI</span>
+              <span className="font-display text-lg font-bold">Logistics Platform</span>
             </div>
           </div>
-          <Button size="sm" onClick={() => navigate("/auth")}>
-            Start Free Trial <ArrowRight className="ml-2 h-4 w-4" />
+          <Button size="sm" onClick={() => navigate("/dashboard")}>
+            Get Started <ArrowRight className="ml-2 h-4 w-4" />
           </Button>
         </div>
       </motion.header>
@@ -215,7 +215,7 @@ const Demo = () => {
             transition={{ duration: 0.5, delay: 0.1 }}
           >
             <h1 className="font-display text-2xl sm:text-3xl font-bold">Interactive Demo</h1>
-            <p className="text-sm text-muted-foreground">Explore 3BI.AI with realistic sample data — no account needed.</p>
+            <p className="text-sm text-muted-foreground">Explore the platform with realistic sample data — no account needed.</p>
           </motion.div>
         </div>
 
@@ -300,7 +300,7 @@ const Demo = () => {
               <CardContent className="p-4 sm:p-6 pt-0 flex items-center justify-center">
                 <ResponsiveContainer width="100%" height={200}>
                   <PieChart>
-                    <Pie data={fleetUtilData} cx="50%" cy="50%" innerRadius={50} outerRadius={80} paddingAngle={4} dataKey="value" label={({ name, value }) => `${name} ${value}%`}>
+                    <Pie data={fleetUtilData} cx="50%" cy="50%" innerRadius={50} outerRadius={80} paddingAngle={4} dataKey="value" label={false}>
                       {fleetUtilData.map((entry, i) => (
                         <Cell key={i} fill={entry.color} />
                       ))}
@@ -371,7 +371,7 @@ const Demo = () => {
           transition={{ duration: 0.5 }}
         >
           <h2 className="font-display text-xl sm:text-2xl font-bold">Explore Features</h2>
-          <p className="text-sm text-muted-foreground">Click each tab to see 3BI.AI's core modules in action.</p>
+          <p className="text-sm text-muted-foreground">Click each tab to see the platform's core modules in action.</p>
         </motion.div>
 
         <motion.div
@@ -595,8 +595,8 @@ const Demo = () => {
             <Button variant="outline" size="sm" className="hidden sm:inline-flex" onClick={() => navigate("/")}>
               Back to Home
             </Button>
-            <Button size="sm" onClick={() => navigate("/auth")}>
-              Start Free Trial <ArrowRight className="ml-2 h-4 w-4" />
+            <Button size="sm" onClick={() => navigate("/dashboard")}>
+              Get Started <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
           </div>
         </div>

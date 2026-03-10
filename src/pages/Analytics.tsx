@@ -180,7 +180,7 @@ const Analytics = () => {
             <CardHeader><CardTitle className="font-display text-base sm:text-lg flex items-center gap-2"><Share2 className="h-5 w-5" /> Share Results</CardTitle></CardHeader>
             <CardContent className="space-y-3">
               <p className="text-sm text-muted-foreground">Share your logistics performance with your network</p>
-              <SocialShareButtons text="We saved $21,850 in logistics costs this quarter with 3BI.AI routing! 🚛📊" url={window.location.origin} />
+              <SocialShareButtons text="We saved $21,850 in logistics costs this quarter with AI-powered routing! 🚛📊" url={window.location.origin} />
             </CardContent>
           </Card>
         </div>

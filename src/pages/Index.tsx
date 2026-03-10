@@ -71,7 +71,7 @@ const Index = () => {
         <div className="container px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-sm text-muted-foreground">
           <div className="flex items-center gap-2">
             <Truck className="h-4 w-4" />
-            <span>© 2026 3BI.AI</span>
+            <span>© 2026 Logistics Platform</span>
           </div>
           <div className="flex items-center gap-1">
             <Shield className="h-4 w-4" />

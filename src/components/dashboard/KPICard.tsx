@@ -32,7 +32,7 @@ const KPICard = ({ title, value, subtitle, icon: Icon, trend, variant = "default
         <div className="flex items-start justify-between">
           <div className="space-y-1">
             <p className="text-sm font-medium text-muted-foreground">{title}</p>
-            <p className="text-2xl font-display font-bold">{value}</p>
+            <p className="text-xl sm:text-2xl font-display font-bold">{value}</p>
             {subtitle && <p className="text-xs text-muted-foreground">{subtitle}</p>}
             {trend && (
               <p className={cn("text-xs font-medium", trend.isPositive ? "text-success" : "text-destructive")}>

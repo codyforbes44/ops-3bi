@@ -54,7 +54,7 @@ const Analytics = () => {
     }
   };
 
-  const handleExportCSV = () => { exportCSV(costData, "routeflow-cost-savings"); toast.success("CSV exported"); };
+  const handleExportCSV = () => { exportCSV(costData, "3bi-ai-cost-savings"); toast.success("CSV exported"); };
   const handleExportPDF = () => { window.print(); };
 
   const impactColor = (impact: string) => {

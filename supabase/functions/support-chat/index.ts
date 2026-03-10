@@ -5,7 +5,7 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-const SYSTEM_PROMPT = `You are RouteFlow AI Support, a knowledgeable assistant for the RouteFlow logistics platform. You help users with:
+const SYSTEM_PROMPT = `You are 3BI.AI Support, a knowledgeable assistant for the 3BI.AI logistics platform. You help users with:
 
 1. **Route Optimization**: How to create routes, optimize them, use green routing, understand waypoints and cost estimates.
 2. **Fleet Management**: Vehicle status, maintenance schedules, capacity planning, fuel types.

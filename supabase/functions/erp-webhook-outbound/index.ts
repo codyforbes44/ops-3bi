@@ -52,7 +52,7 @@ Deno.serve(async (req) => {
     const outboundPayload = {
       event_type,
       timestamp: new Date().toISOString(),
-      source: "routeflow",
+      source: "3bi-ai",
       data: payload || {},
     };
 

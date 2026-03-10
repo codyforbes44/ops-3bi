@@ -33,7 +33,7 @@ const efficiencyScore = (r: Route) => {
   return Math.min(99, Math.round(70 + (r.co2_saved_kg / r.total_distance_km) * 100));
 };
 
-const columns: Column<Route>[] = [
+const makeColumns = (formatDistance: (km: number | null | undefined) => string): Column<Route>[] => [
   { header: "Route", cell: (r) => (
     <div className="flex items-center gap-2">
       <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
@@ -45,7 +45,7 @@ const columns: Column<Route>[] = [
       </div>
     </div>
   )},
-  { header: "Distance", id: "distance" },
+  { header: "Distance", cell: (r) => r.total_distance_km ? formatDistance(Number(r.total_distance_km)) : "—" },
   { header: "Duration", cell: (r) => r.estimated_duration_minutes ? `${r.estimated_duration_minutes} min` : "—" },
   { header: "Cost", cell: (r) => r.estimated_cost ? `$${r.estimated_cost}` : "—" },
   { header: "CO₂ Saved", cell: (r) => r.co2_saved_kg ? <span className="text-success font-medium">{r.co2_saved_kg} kg</span> : "—" },

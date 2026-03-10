@@ -103,7 +103,7 @@ const Auth = () => {
           <div className="lg:hidden mb-8 text-center space-y-2">
             <h1 className="font-display text-2xl font-bold text-foreground flex items-center justify-center gap-2">
               <Truck className="h-7 w-7 text-primary" />
-              3BI.AI (Sandbox)
+              Logistics Platform
             </h1>
             <button onClick={() => navigate("/")} className="text-sm text-muted-foreground hover:text-foreground transition-colors">← Back to home</button>
           </div>

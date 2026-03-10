@@ -59,6 +59,7 @@ const Settings = () => {
   const [webhookUrl, setWebhookUrl] = useState("");
   const [timezone, setTimezone] = useState("America/New_York");
   const { unit: distanceUnit, setUnit: setDistanceUnit } = useDistanceUnit();
+  const { unit: weightUnit, setUnit: setWeightUnit } = useWeightUnit();
 
   useEffect(() => {
     settings.forEach((s) => {

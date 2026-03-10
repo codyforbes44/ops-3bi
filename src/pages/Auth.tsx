@@ -63,7 +63,7 @@ const Auth = () => {
             <Truck className="h-8 w-8 text-sidebar-primary" />
             Logistics Platform
           </h1>
-          <p className="mt-2 text-sidebar-foreground/70">AI-Powered Logistics Platform</p>
+          <p className="mt-2 text-sidebar-foreground/70">AI-Powered Route Optimization & Fleet Management</p>
         </div>
         <div className="space-y-8">
           <div className="flex items-start gap-4">

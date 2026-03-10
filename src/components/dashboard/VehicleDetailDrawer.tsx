@@ -240,6 +240,54 @@ export default function VehicleDetailDrawer({ vehicle, open, onClose, trailPoint
               </div>
             </section>
 
+            {/* Driver Assignment */}
+            <section>
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">Driver Assignment</h3>
+              <div className="rounded-lg border border-border/50 p-3 space-y-3">
+                <div className="flex items-center gap-2 text-sm">
+                  <UserRound className="h-4 w-4 text-muted-foreground" />
+                  <span className="text-muted-foreground">Assigned:</span>
+                  <span className="font-medium">{vehicle.driver || "Unassigned"}</span>
+                </div>
+                <Select
+                  value={assignedDriverId ?? "unassigned"}
+                  onValueChange={async (val) => {
+                    if (vehicle.id.startsWith("demo-")) {
+                      toast({ title: "Demo mode", description: "Driver assignment is disabled for demo vehicles.", variant: "destructive" });
+                      return;
+                    }
+                    setAssigningDriver(true);
+                    await supabase.from("drivers").update({ vehicle_id: null }).eq("vehicle_id", vehicle.id);
+                    if (val !== "unassigned") {
+                      const { error } = await supabase.from("drivers").update({ vehicle_id: vehicle.id }).eq("id", val);
+                      if (error) {
+                        toast({ title: "Error", description: error.message, variant: "destructive" });
+                      } else {
+                        const d = drivers.find((dr) => dr.id === val);
+                        toast({ title: "Driver assigned", description: `${d?.full_name} assigned to ${vehicle.name}` });
+                      }
+                    } else {
+                      toast({ title: "Driver unassigned", description: `${vehicle.name} is now unassigned` });
+                    }
+                    setAssigningDriver(false);
+                  }}
+                  disabled={assigningDriver}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Select a driver" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="unassigned">Unassigned</SelectItem>
+                    {drivers.map((d) => (
+                      <SelectItem key={d.id} value={d.id}>
+                        {d.full_name} {d.status !== "offline" ? `(${d.status})` : ""}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </section>
+
             {/* Vehicle Stats */}
             <section>
               <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">Vehicle Stats</h3>

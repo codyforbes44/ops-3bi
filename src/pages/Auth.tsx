@@ -94,7 +94,7 @@ const Auth = () => {
             </div>
           </div>
         </div>
-        <p className="text-xs text-sidebar-foreground/40">© 2026 3BI.AI. All rights reserved.</p>
+        <p className="text-xs text-sidebar-foreground/40">© 2026 Logistics Platform. All rights reserved.</p>
       </div>
 
       {/* Right panel - auth form */}

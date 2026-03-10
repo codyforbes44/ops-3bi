@@ -1,6 +1,7 @@
 import { cn } from "@/lib/utils";
-import { Truck, Navigation, Pause, StopCircle, Fuel, Gauge, Wrench } from "lucide-react";
+import { Truck, Navigation, Pause, StopCircle, Fuel, Gauge, Wrench, AlertTriangle } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import { Progress } from "@/components/ui/progress";
 import type { TrackedVehicle } from "@/hooks/useVehicleTracking";
 

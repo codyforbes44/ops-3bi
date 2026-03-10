@@ -356,6 +356,9 @@ const Fleet = () => {
           </DataCard>
         )}
 
+        {/* Predictive Maintenance AI Panel */}
+        <PredictiveMaintenancePanel />
+
         {/* Vehicle Health Monitoring */}
         {vehicles.length > 0 && <VehicleHealthCards vehicles={vehicles} />}
 

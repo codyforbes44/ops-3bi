@@ -10,6 +10,9 @@ export interface TrackedVehicle {
   heading: number;
   lng: number;
   lat: number;
+  fuel_level: number | null;
+  mileage_km: number | null;
+  last_maintenance_date: string | null;
 }
 
 // Fallback demo vehicles when no DB data has positions

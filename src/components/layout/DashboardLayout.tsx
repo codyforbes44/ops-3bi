@@ -1,5 +1,6 @@
 import { SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar";
 import AppSidebar from "./AppSidebar";
+import MobileBottomNav from "./MobileBottomNav";
 import PageBreadcrumb from "./PageBreadcrumb";
 import SupportChat from "@/components/chat/SupportChat";
 import CommandPalette from "@/components/CommandPalette";
@@ -21,8 +22,8 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
       <div className="flex min-h-screen w-full">
         <AppSidebar />
         <SidebarInset>
-          <header className="flex h-12 sm:h-14 items-center gap-4 border-b px-4 sm:px-6">
-            <SidebarTrigger />
+          <header className="sticky top-0 z-30 flex h-12 sm:h-14 items-center gap-4 border-b bg-background/95 backdrop-blur-md px-4 sm:px-6">
+            <SidebarTrigger className="hidden md:flex" />
             <PageBreadcrumb />
             <div className="ml-auto">
               <kbd className="hidden sm:inline-flex pointer-events-none h-6 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground">
@@ -35,12 +36,13 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
             variants={pageVariants}
             initial="initial"
             animate="animate"
-            className="flex-1 p-4 sm:p-6"
+            className="flex-1 p-4 sm:p-6 pb-[calc(var(--bottom-nav-height)+1rem)] md:pb-6"
           >
             {children}
           </motion.main>
         </SidebarInset>
       </div>
+      <MobileBottomNav />
       <CommandPalette />
       <SupportChat />
     </SidebarProvider>

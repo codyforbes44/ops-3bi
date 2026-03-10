@@ -215,7 +215,7 @@ const Demo = () => {
             transition={{ duration: 0.5, delay: 0.1 }}
           >
             <h1 className="font-display text-2xl sm:text-3xl font-bold">Interactive Demo</h1>
-            <p className="text-sm text-muted-foreground">Explore 3BI.AI with realistic sample data — no account needed.</p>
+            <p className="text-sm text-muted-foreground">Explore the platform with realistic sample data — no account needed.</p>
           </motion.div>
         </div>
 

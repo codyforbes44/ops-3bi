@@ -22,6 +22,7 @@ const Settings = lazy(() => import("./pages/Settings"));
 const CRM = lazy(() => import("./pages/CRM"));
 const ERP = lazy(() => import("./pages/ERP"));
 const Demo = lazy(() => import("./pages/Demo"));
+const GeofenceViolations = lazy(() => import("./pages/GeofenceViolations"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 const queryClient = new QueryClient();
@@ -50,6 +51,7 @@ const App = () => (
                   <Route path="/settings" element={<ProtectedRoute allowedRoles={["admin"]}><Settings /></ProtectedRoute>} />
                   <Route path="/crm" element={<ProtectedRoute allowedRoles={["admin", "dispatcher"]}><CRM /></ProtectedRoute>} />
                   <Route path="/erp" element={<ProtectedRoute allowedRoles={["admin", "dispatcher"]}><ERP /></ProtectedRoute>} />
+                  <Route path="/violations" element={<ProtectedRoute><GeofenceViolations /></ProtectedRoute>} />
                   <Route path="*" element={<NotFound />} />
                 </Routes>
               </Suspense>

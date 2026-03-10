@@ -119,7 +119,7 @@ function VehicleRow({
 }) {
   const cfg = statusConfig[vehicle.status];
   const alerts = getAlerts(vehicle);
-  const hasAlert = alerts.lowFuel || alerts.overdueMaintenance;
+  const hasAlert = alerts.lowFuel || alerts.overdueMaintenance || alerts.maintenanceSoon;
 
   return (
     <TooltipProvider delayDuration={300}>

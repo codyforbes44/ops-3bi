@@ -83,6 +83,7 @@ const Fleet = () => {
   const { data: vehicles = [], isLoading, error, refetch } = useVehicles();
   const addVehicle = useAddVehicle();
   const predictMaintenance = usePredictMaintenance();
+  const bulkUpdate = useBulkUpdateVehicleStatus();
   const { formatDistanceShort } = useDistanceUnit();
   const { formatWeight, weightLabel } = useWeightUnit();
   const columns = useMemo(() => makeColumns(formatDistanceShort, formatWeight), [formatDistanceShort, formatWeight]);
@@ -91,6 +92,32 @@ const Fleet = () => {
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+
+  const toggleSelect = useCallback((id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  }, []);
+
+  const toggleSelectAll = useCallback(() => {
+    setSelectedIds((prev) =>
+      prev.size === filteredVehicles.length ? new Set() : new Set(filteredVehicles.map((v) => v.id))
+    );
+  }, []);
+
+  const handleBulkStatus = useCallback(async (status: string) => {
+    if (selectedIds.size === 0) return;
+    try {
+      await bulkUpdate.mutateAsync({ ids: Array.from(selectedIds), status });
+      toast.success(`${selectedIds.size} vehicle(s) set to ${status.replace("_", " ")}`);
+      setSelectedIds(new Set());
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Bulk update failed");
+    }
+  }, [selectedIds, bulkUpdate]);
 
   const filteredVehicles = useMemo(() => {
     return vehicles.filter((v) => {

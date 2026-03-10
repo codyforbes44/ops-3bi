@@ -39,4 +39,8 @@ export const queryKeys = {
   // Settings
   userSettings: (userId: string) => ["settings", userId] as const,
   auditLogs: ["auditLogs"] as const,
+
+  // Geofences
+  geofences: ["geofences"] as const,
+  geofenceViolations: ["geofence", "violations"] as const,
 } as const;

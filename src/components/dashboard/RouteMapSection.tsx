@@ -5,13 +5,17 @@ import "mapbox-gl/dist/mapbox-gl.css";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, Navigation, Truck, PanelRightOpen, PanelRightClose } from "lucide-react";
+import { Search, Navigation, Truck, PanelRightOpen, PanelRightClose, Shield } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { MAPBOX_TOKEN } from "@/lib/mapbox";
 import { useVehicleTracking, type TrackedVehicle } from "@/hooks/useVehicleTracking";
 import { useMapboxStyle } from "@/hooks/useMapboxTheme";
+import { useGeofences } from "@/hooks/useGeofences";
+import { isInsideCircle, insertViolation } from "@/lib/api/geofences";
+import { toast } from "@/hooks/use-toast";
 import VehicleListPanel from "./VehicleListPanel";
+import GeofencePanel from "./GeofencePanel";
 
 interface DeliveryPin {
   id: string;
@@ -55,12 +59,16 @@ const RouteMapSection = () => {
   const [search, setSearch] = useState("");
   const [selectedVehicleId, setSelectedVehicleId] = useState<string | null>(null);
   const [panelOpen, setPanelOpen] = useState(true);
+  const [panelMode, setPanelMode] = useState<"vehicles" | "geofences">("vehicles");
   const mapContainer = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const markersRef = useRef<mapboxgl.Marker[]>([]);
   const vehicleMarkersRef = useRef<Map<string, mapboxgl.Marker>>(new Map());
+  const geofenceSourcesRef = useRef<string[]>([]);
+  const violationTrackerRef = useRef<Set<string>>(new Set()); // track "vehicleId-geofenceId" already alerted
   const mapStyle = useMapboxStyle();
   const vehicles = useVehicleTracking(true);
+  const { data: geofences = [], refetch: refetchGeofences } = useGeofences();
 
   // Handle vehicle selection — fly to it and open popup
   const handleSelectVehicle = useCallback((id: string) => {
@@ -306,6 +314,115 @@ const RouteMapSection = () => {
     };
   }, []);
 
+  // Render geofence circles on the map
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    const renderGeofences = () => {
+      // Remove old geofence layers/sources
+      geofenceSourcesRef.current.forEach((sid) => {
+        if (map.getLayer(sid + "-fill")) map.removeLayer(sid + "-fill");
+        if (map.getLayer(sid + "-line")) map.removeLayer(sid + "-line");
+        if (map.getSource(sid)) map.removeSource(sid);
+      });
+      geofenceSourcesRef.current = [];
+
+      geofences.forEach((g) => {
+        if (g.zone_type !== "circle" || g.center_lat == null || g.center_lng == null || !g.radius_km) return;
+
+        const sid = `geofence-${g.id}`;
+        // Create circle polygon (64 points)
+        const coords: number[][] = [];
+        for (let i = 0; i <= 64; i++) {
+          const angle = (i / 64) * Math.PI * 2;
+          const dx = (g.radius_km / 111.32) * Math.cos(angle);
+          const dy = (g.radius_km / (111.32 * Math.cos((g.center_lat * Math.PI) / 180))) * Math.sin(angle);
+          coords.push([g.center_lng + dy, g.center_lat + dx]);
+        }
+
+        map.addSource(sid, {
+          type: "geojson",
+          data: {
+            type: "Feature",
+            properties: {},
+            geometry: { type: "Polygon", coordinates: [coords] },
+          },
+        });
+
+        map.addLayer({
+          id: sid + "-fill",
+          type: "fill",
+          source: sid,
+          paint: {
+            "fill-color": g.color || "#3b82f6",
+            "fill-opacity": 0.08,
+          },
+        });
+
+        map.addLayer({
+          id: sid + "-line",
+          type: "line",
+          source: sid,
+          paint: {
+            "line-color": g.color || "#3b82f6",
+            "line-width": 2,
+            "line-opacity": 0.5,
+            "line-dasharray": [4, 2],
+          },
+        });
+
+        geofenceSourcesRef.current.push(sid);
+      });
+    };
+
+    if (map.isStyleLoaded()) {
+      renderGeofences();
+    }
+    map.on("style.load", renderGeofences);
+    return () => {
+      map.off("style.load", renderGeofences);
+    };
+  }, [geofences]);
+
+  // Geofence violation detection
+  useEffect(() => {
+    if (geofences.length === 0 || vehicles.length === 0) return;
+
+    vehicles.forEach((v) => {
+      if (v.status !== "moving") return;
+
+      geofences.forEach((g) => {
+        if (g.zone_type !== "circle" || g.center_lat == null || g.center_lng == null || !g.radius_km) return;
+
+        const key = `${v.id}-${g.id}`;
+        const inside = isInsideCircle(v.lng, v.lat, g.center_lng, g.center_lat, g.radius_km);
+
+        if (!inside && !violationTrackerRef.current.has(key)) {
+          // Vehicle left the geofence
+          violationTrackerRef.current.add(key);
+          toast({
+            title: `⚠️ Geofence Alert`,
+            description: `${v.name} left "${g.name}" zone`,
+            variant: "destructive",
+          });
+          // Log to DB (fire-and-forget)
+          insertViolation({
+            geofence_id: g.id,
+            vehicle_id: v.id,
+            violation_type: "exit",
+            vehicle_lat: v.lat,
+            vehicle_lng: v.lng,
+            user_id: "00000000-0000-0000-0000-000000000000",
+          }).catch(() => {});
+        } else if (inside && violationTrackerRef.current.has(key)) {
+          // Vehicle re-entered
+          violationTrackerRef.current.delete(key);
+        }
+      });
+    });
+  }, [vehicles, geofences]);
+
   const movingCount = vehicles.filter((v) => v.status === "moving").length;
 
   return (
@@ -351,15 +468,42 @@ const RouteMapSection = () => {
             <div className="relative flex-1 h-[280px] sm:h-[360px]">
               <div ref={mapContainer} className="absolute inset-0" />
 
-              {/* Panel toggle button */}
-              <Button
-                variant="outline"
-                size="icon"
-                className="absolute top-3 right-3 z-20 h-7 w-7 bg-background/90 backdrop-blur-sm border-border/50 shadow-sm hidden sm:flex"
-                onClick={() => setPanelOpen((p) => !p)}
-              >
-                {panelOpen ? <PanelRightClose className="h-3.5 w-3.5" /> : <PanelRightOpen className="h-3.5 w-3.5" />}
-              </Button>
+              {/* Panel toggle buttons */}
+              <div className="absolute top-3 right-3 z-20 hidden sm:flex gap-1">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className={cn(
+                    "h-7 w-7 bg-background/90 backdrop-blur-sm border-border/50 shadow-sm",
+                    panelOpen && panelMode === "geofences" && "ring-1 ring-primary"
+                  )}
+                  onClick={() => {
+                    if (panelOpen && panelMode === "geofences") {
+                      setPanelOpen(false);
+                    } else {
+                      setPanelMode("geofences");
+                      setPanelOpen(true);
+                    }
+                  }}
+                >
+                  <Shield className="h-3.5 w-3.5" />
+                </Button>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-7 w-7 bg-background/90 backdrop-blur-sm border-border/50 shadow-sm"
+                  onClick={() => {
+                    if (panelOpen && panelMode === "vehicles") {
+                      setPanelOpen(false);
+                    } else {
+                      setPanelMode("vehicles");
+                      setPanelOpen(true);
+                    }
+                  }}
+                >
+                  {panelOpen && panelMode === "vehicles" ? <PanelRightClose className="h-3.5 w-3.5" /> : <PanelRightOpen className="h-3.5 w-3.5" />}
+                </Button>
+              </div>
 
               {/* Legend */}
               <div className="absolute bottom-3 left-3 flex flex-wrap items-center gap-3 bg-background/90 backdrop-blur-sm rounded-lg px-3 py-2 border border-border/50 shadow-sm z-10">
@@ -374,12 +518,21 @@ const RouteMapSection = () => {
                   <div className="h-3 w-3 rounded-full bg-primary vehicle-marker-moving" />
                   <span className="text-[10px] font-medium text-muted-foreground">Vehicle</span>
                 </div>
+                {geofences.length > 0 && (
+                  <>
+                    <div className="w-px h-3 bg-border" />
+                    <div className="flex items-center gap-1.5">
+                      <Shield className="h-3 w-3 text-primary" />
+                      <span className="text-[10px] font-medium text-muted-foreground">{geofences.length} zone{geofences.length !== 1 ? "s" : ""}</span>
+                    </div>
+                  </>
+                )}
               </div>
 
               {/* Stats overlay */}
               <div className={cn(
                 "absolute top-3 bg-background/90 backdrop-blur-sm rounded-lg px-3 py-2 border border-border/50 shadow-sm z-10 space-y-1",
-                panelOpen ? "right-3 sm:right-12" : "right-3 sm:right-12"
+                panelOpen ? "right-3 sm:right-20" : "right-3 sm:right-20"
               )}>
                 <div>
                   <p className="text-[10px] text-muted-foreground">Active deliveries</p>
@@ -394,21 +547,25 @@ const RouteMapSection = () => {
               </div>
             </div>
 
-            {/* Vehicle list panel — collapsible */}
+            {/* Side panel — collapsible, switchable */}
             <AnimatePresence initial={false}>
               {panelOpen && (
                 <motion.div
                   initial={{ width: 0, opacity: 0 }}
-                  animate={{ width: 200, opacity: 1 }}
+                  animate={{ width: 220, opacity: 1 }}
                   exit={{ width: 0, opacity: 0 }}
                   transition={{ duration: 0.2, ease: "easeInOut" }}
                   className="hidden sm:block border-l border-border/50 h-[360px] overflow-hidden"
                 >
-                  <VehicleListPanel
-                    vehicles={vehicles}
-                    selectedId={selectedVehicleId}
-                    onSelect={handleSelectVehicle}
-                  />
+                  {panelMode === "vehicles" ? (
+                    <VehicleListPanel
+                      vehicles={vehicles}
+                      selectedId={selectedVehicleId}
+                      onSelect={handleSelectVehicle}
+                    />
+                  ) : (
+                    <GeofencePanel onGeofenceCreated={() => refetchGeofences()} />
+                  )}
                 </motion.div>
               )}
             </AnimatePresence>

@@ -189,8 +189,8 @@ const Demo = () => {
               <span className="font-display text-lg font-bold">Logistics Platform</span>
             </div>
           </div>
-          <Button size="sm" onClick={() => navigate("/auth")}>
-            Start Free Trial <ArrowRight className="ml-2 h-4 w-4" />
+          <Button size="sm" onClick={() => navigate("/dashboard")}>
+            Get Started <ArrowRight className="ml-2 h-4 w-4" />
           </Button>
         </div>
       </motion.header>

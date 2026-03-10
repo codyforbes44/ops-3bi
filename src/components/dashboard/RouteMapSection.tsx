@@ -201,6 +201,89 @@ const RouteMapSection = () => {
     };
   }, []);
 
+  // Update vehicle markers in real-time
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    vehicles.forEach((v) => {
+      const existing = vehicleMarkersRef.current.get(v.id);
+
+      if (existing) {
+        // Update position smoothly
+        existing.setLngLat([v.lng, v.lat]);
+        // Update popup content
+        const popup = existing.getPopup();
+        if (popup) {
+          popup.setHTML(vehiclePopupHtml(v));
+        }
+      } else {
+        // Create new vehicle marker
+        const el = document.createElement("div");
+        el.style.width = "22px";
+        el.style.height = "22px";
+        el.style.borderRadius = "50%";
+        el.style.display = "flex";
+        el.style.alignItems = "center";
+        el.style.justifyContent = "center";
+        el.style.cursor = "pointer";
+        el.style.transition = "transform 0.3s ease";
+        el.style.zIndex = "10";
+
+        if (v.status === "moving") {
+          el.style.backgroundColor = "#3b82f6";
+          el.style.border = "3px solid white";
+          el.className = "vehicle-marker-moving";
+        } else if (v.status === "idle") {
+          el.style.backgroundColor = "#f59e0b";
+          el.style.border = "3px solid white";
+          el.className = "vehicle-marker-idle";
+        } else {
+          el.style.backgroundColor = "#6b7280";
+          el.style.border = "3px solid white";
+        }
+
+        // Inner truck icon (white dot as simple indicator)
+        const inner = document.createElement("div");
+        inner.style.width = "8px";
+        inner.style.height = "8px";
+        inner.style.backgroundColor = "white";
+        inner.style.borderRadius = "2px";
+        el.appendChild(inner);
+
+        const popup = new mapboxgl.Popup({
+          offset: 14,
+          closeButton: false,
+          className: "mapbox-vehicle-popup",
+        }).setHTML(vehiclePopupHtml(v));
+
+        const marker = new mapboxgl.Marker(el)
+          .setLngLat([v.lng, v.lat])
+          .setPopup(popup)
+          .addTo(map);
+
+        el.addEventListener("mouseenter", () => {
+          if (!marker.getPopup().isOpen()) marker.togglePopup();
+        });
+        el.addEventListener("mouseleave", () => {
+          if (marker.getPopup().isOpen()) marker.togglePopup();
+        });
+
+        vehicleMarkersRef.current.set(v.id, marker);
+      }
+    });
+  }, [vehicles]);
+
+  // Cleanup vehicle markers on unmount
+  useEffect(() => {
+    return () => {
+      vehicleMarkersRef.current.forEach((m) => m.remove());
+      vehicleMarkersRef.current.clear();
+    };
+  }, []);
+
+  const movingCount = vehicles.filter((v) => v.status === "moving").length;
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -243,19 +326,32 @@ const RouteMapSection = () => {
             <div ref={mapContainer} className="absolute inset-0" />
 
             {/* Legend */}
-            <div className="absolute bottom-3 left-3 flex items-center gap-3 bg-background/90 backdrop-blur-sm rounded-lg px-3 py-2 border border-border/50 shadow-sm z-10">
+            <div className="absolute bottom-3 left-3 flex flex-wrap items-center gap-3 bg-background/90 backdrop-blur-sm rounded-lg px-3 py-2 border border-border/50 shadow-sm z-10">
               {(["delivered", "in_transit", "pending"] as const).map((s) => (
                 <div key={s} className="flex items-center gap-1.5">
                   <div className={cn("h-2 w-2 rounded-full", statusBgClasses[s])} />
                   <span className="text-[10px] font-medium text-muted-foreground">{statusLabels[s]}</span>
                 </div>
               ))}
+              <div className="w-px h-3 bg-border" />
+              <div className="flex items-center gap-1.5">
+                <div className="h-3 w-3 rounded-full bg-primary vehicle-marker-moving" />
+                <span className="text-[10px] font-medium text-muted-foreground">Vehicle</span>
+              </div>
             </div>
 
             {/* Stats overlay */}
-            <div className="absolute top-3 right-3 bg-background/90 backdrop-blur-sm rounded-lg px-3 py-2 border border-border/50 shadow-sm z-10">
-              <p className="text-[10px] text-muted-foreground">Active deliveries</p>
-              <p className="text-lg font-display font-bold">{filteredPins.length}</p>
+            <div className="absolute top-3 right-3 bg-background/90 backdrop-blur-sm rounded-lg px-3 py-2 border border-border/50 shadow-sm z-10 space-y-1">
+              <div>
+                <p className="text-[10px] text-muted-foreground">Active deliveries</p>
+                <p className="text-lg font-display font-bold">{filteredPins.length}</p>
+              </div>
+              <div className="border-t border-border/50 pt-1">
+                <div className="flex items-center gap-1">
+                  <Truck className="h-3 w-3 text-primary" />
+                  <span className="text-[10px] text-muted-foreground">{movingCount} vehicles moving</span>
+                </div>
+              </div>
             </div>
           </div>
         </CardContent>
@@ -263,5 +359,19 @@ const RouteMapSection = () => {
     </motion.div>
   );
 };
+
+function vehiclePopupHtml(v: TrackedVehicle): string {
+  const statusColor = v.status === "moving" ? "#3b82f6" : v.status === "idle" ? "#f59e0b" : "#6b7280";
+  const statusLabel = v.status === "moving" ? "In Transit" : v.status === "idle" ? "Idle" : "Stopped";
+  return `
+    <div style="font-size:13px;font-weight:700;">${v.name}</div>
+    <div style="font-size:11px;color:#888;margin-top:2px;">🚛 ${v.driver}</div>
+    <div style="display:flex;align-items:center;gap:4px;margin-top:4px;">
+      <span style="width:6px;height:6px;border-radius:50%;background:${statusColor};display:inline-block;"></span>
+      <span style="font-size:11px;color:#666;">${statusLabel}</span>
+      ${v.speed_kmh > 0 ? `<span style="font-size:11px;color:#666;margin-left:4px;">${Math.round(v.speed_kmh)} km/h</span>` : ""}
+    </div>
+  `;
+}
 
 export default RouteMapSection;

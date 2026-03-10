@@ -22,7 +22,7 @@ import {
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from "recharts";
-import { useVehicles, useAddVehicle, usePredictMaintenance } from "@/hooks/useVehicles";
+import { useVehicles, useAddVehicle, usePredictMaintenance, useBulkUpdateVehicleStatus } from "@/hooks/useVehicles";
 import { impactVariant, VEHICLE_TYPES } from "@/lib/constants";
 import type { Vehicle, VehicleInsert, MaintenancePrediction } from "@/types";
 import React from "react";

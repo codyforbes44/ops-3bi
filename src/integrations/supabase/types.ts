@@ -704,6 +704,102 @@ export type Database = {
           },
         ]
       }
+      geofence_violations: {
+        Row: {
+          acknowledged: boolean
+          created_at: string
+          geofence_id: string
+          id: string
+          user_id: string
+          vehicle_id: string
+          vehicle_lat: number
+          vehicle_lng: number
+          violation_type: string
+        }
+        Insert: {
+          acknowledged?: boolean
+          created_at?: string
+          geofence_id: string
+          id?: string
+          user_id: string
+          vehicle_id: string
+          vehicle_lat: number
+          vehicle_lng: number
+          violation_type?: string
+        }
+        Update: {
+          acknowledged?: boolean
+          created_at?: string
+          geofence_id?: string
+          id?: string
+          user_id?: string
+          vehicle_id?: string
+          vehicle_lat?: number
+          vehicle_lng?: number
+          violation_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "geofence_violations_geofence_id_fkey"
+            columns: ["geofence_id"]
+            isOneToOne: false
+            referencedRelation: "geofences"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "geofence_violations_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      geofences: {
+        Row: {
+          center_lat: number | null
+          center_lng: number | null
+          color: string | null
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          polygon_coords: Json | null
+          radius_km: number | null
+          updated_at: string
+          user_id: string
+          zone_type: string
+        }
+        Insert: {
+          center_lat?: number | null
+          center_lng?: number | null
+          color?: string | null
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          polygon_coords?: Json | null
+          radius_km?: number | null
+          updated_at?: string
+          user_id: string
+          zone_type?: string
+        }
+        Update: {
+          center_lat?: number | null
+          center_lng?: number | null
+          color?: string | null
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          polygon_coords?: Json | null
+          radius_km?: number | null
+          updated_at?: string
+          user_id?: string
+          zone_type?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null

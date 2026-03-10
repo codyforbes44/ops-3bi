@@ -15,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner";
 import { Plus, Package, Search, Filter, Download, Upload, TrendingUp, Clock, Truck, CheckCircle2, AlertTriangle, ArrowRight, MapPin, Weight, Calendar } from "lucide-react";
 import { useShipments, useAddShipment } from "@/hooks/useShipments";
+import { useWeightUnit } from "@/hooks/useWeightUnit";
 import { CARGO_TYPES, PRIORITIES } from "@/lib/constants";
 import { format } from "date-fns";
 import { motion, AnimatePresence } from "framer-motion";

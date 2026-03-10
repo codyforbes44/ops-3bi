@@ -6,6 +6,8 @@
 
 @layer base {
   :root {
+    --bottom-nav-height: 64px;
+
     --background: 210 20% 98%;
     --foreground: 215 25% 12%;
 
@@ -117,6 +119,30 @@
   }
 }
 
+/* Clamp typography */
+@layer utilities {
+  .text-page-title {
+    font-size: clamp(1.25rem, 2vw + 0.5rem, 1.75rem);
+    line-height: 1.2;
+  }
+  .text-section-title {
+    font-size: clamp(1rem, 1.5vw + 0.25rem, 1.25rem);
+    line-height: 1.3;
+  }
+  .text-kpi-value {
+    font-size: clamp(1.5rem, 3vw + 0.5rem, 2.5rem);
+    line-height: 1;
+  }
+}
+
+/* Pull-to-refresh indicator */
+@keyframes ptr-spin {
+  to { transform: rotate(360deg); }
+}
+.ptr-spinner {
+  animation: ptr-spin 0.8s linear infinite;
+}
+
 /* Vehicle tracking pulse animation */
 @keyframes vehicle-pulse {
   0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.6); }
@@ -136,4 +162,11 @@
 
 .vehicle-marker-idle {
   animation: vehicle-pulse-idle 2.5s ease-out infinite;
+}
+
+/* Safe area insets for notched devices */
+@supports (padding-bottom: env(safe-area-inset-bottom)) {
+  :root {
+    --bottom-nav-height: calc(64px + env(safe-area-inset-bottom));
+  }
 }

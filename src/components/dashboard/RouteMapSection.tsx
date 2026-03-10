@@ -16,6 +16,7 @@ import { isInsideCircle, insertViolation } from "@/lib/api/geofences";
 import { toast } from "@/hooks/use-toast";
 import VehicleListPanel from "./VehicleListPanel";
 import GeofencePanel from "./GeofencePanel";
+import VehicleDetailDrawer from "./VehicleDetailDrawer";
 
 interface DeliveryPin {
   id: string;

@@ -9,6 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import { Truck, Package, BarChart3 } from "lucide-react";
+import ThemeToggle from "@/components/ThemeToggle";
 
 const Auth = () => {
   const navigate = useNavigate();

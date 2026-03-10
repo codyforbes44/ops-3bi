@@ -142,7 +142,7 @@ const Auth = () => {
               <Card>
                 <CardHeader>
                   <CardTitle className="font-display">Create an account</CardTitle>
-                  <CardDescription>Get started with 3BI.AI today</CardDescription>
+                  <CardDescription>Get started with Logistics Platform today</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <form onSubmit={handleSignup} className="space-y-4">

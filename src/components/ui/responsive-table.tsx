@@ -81,9 +81,7 @@ export function ResponsiveTable<T>({
     <Table>
       <TableHeader>
         <TableRow>
-          {columns
-            .filter((c) => !c.hideOnMobile)
-            .map((col) => (
+          {columns.map((col) => (
               <TableHead key={col.header} className={col.className}>
                 {col.header}
               </TableHead>
@@ -93,9 +91,7 @@ export function ResponsiveTable<T>({
       <TableBody>
         {data.map((row) => (
           <TableRow key={keyExtractor(row)}>
-            {columns
-              .filter((c) => !c.hideOnMobile)
-              .map((col) => (
+            {columns.map((col) => (
                 <TableCell key={col.header} className={col.className}>
                   {renderCell(col, row)}
                 </TableCell>

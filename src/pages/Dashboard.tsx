@@ -99,11 +99,13 @@ const Dashboard = () => {
           </div>
         )}
 
-        <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
-          <div className="flex gap-4 sm:grid sm:grid-cols-3 min-w-max sm:min-w-0">
-            <KPICard title="Est. Fuel Savings" value="$12,450" icon={DollarSign} variant="success" subtitle="This month" trend={{ value: 18, isPositive: true }} />
-            <KPICard title="On-Time Rate" value="94.2%" icon={Clock} variant="primary" trend={{ value: 2.1, isPositive: true }} />
-            <KPICard title="CO₂ Saved" value="2.4 tons" icon={Leaf} variant="success" subtitle="This month" trend={{ value: 22, isPositive: true }} />
+        <div className="relative -mx-4 px-4 sm:mx-0 sm:px-0">
+          <div className="overflow-x-auto sm:overflow-visible [mask-image:linear-gradient(to_right,black_85%,transparent)] sm:[mask-image:none]">
+            <div className="flex gap-4 sm:grid sm:grid-cols-3 min-w-max sm:min-w-0">
+              <KPICard title="Est. Fuel Savings" value="$12,450" icon={DollarSign} variant="success" subtitle="This month" trend={{ value: 18, isPositive: true }} />
+              <KPICard title="On-Time Rate" value="94.2%" icon={Clock} variant="primary" trend={{ value: 2.1, isPositive: true }} />
+              <KPICard title="CO₂ Saved" value="2.4 tons" icon={Leaf} variant="success" subtitle="This month" trend={{ value: 22, isPositive: true }} />
+            </div>
           </div>
         </div>
 

@@ -300,7 +300,7 @@ const Demo = () => {
               <CardContent className="p-4 sm:p-6 pt-0 flex items-center justify-center">
                 <ResponsiveContainer width="100%" height={200}>
                   <PieChart>
-                    <Pie data={fleetUtilData} cx="50%" cy="50%" innerRadius={50} outerRadius={80} paddingAngle={4} dataKey="value" label={({ name, value }) => `${name} ${value}%`}>
+                    <Pie data={fleetUtilData} cx="50%" cy="50%" innerRadius={50} outerRadius={80} paddingAngle={4} dataKey="value" label={false}>
                       {fleetUtilData.map((entry, i) => (
                         <Cell key={i} fill={entry.color} />
                       ))}

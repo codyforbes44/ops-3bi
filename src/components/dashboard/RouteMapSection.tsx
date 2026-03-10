@@ -54,7 +54,9 @@ const RouteMapSection = () => {
   const mapContainer = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const markersRef = useRef<mapboxgl.Marker[]>([]);
+  const vehicleMarkersRef = useRef<Map<string, mapboxgl.Marker>>(new Map());
   const mapStyle = useMapboxStyle();
+  const vehicles = useVehicleTracking(true);
 
   const filteredPins = pins.filter((p) => {
     if (filter !== "all" && p.status !== filter) return false;

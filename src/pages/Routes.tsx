@@ -24,6 +24,7 @@ import type { Route } from "@/types";
 import { cn } from "@/lib/utils";
 import { MAPBOX_TOKEN } from "@/lib/mapbox";
 import { useMapboxStyle } from "@/hooks/useMapboxTheme";
+import { useDistanceUnit } from "@/hooks/useDistanceUnit";
 
 const statusFilters = ["all", "draft", "optimized", "active", "completed", "cancelled"] as const;
 

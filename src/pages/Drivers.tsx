@@ -19,6 +19,10 @@ import {
 } from "lucide-react";
 import { Area, AreaChart, ResponsiveContainer } from "recharts";
 import { useDrivers, useAddDriver } from "@/hooks/useDrivers";
+import DriverScorecards from "@/components/drivers/DriverScorecards";
+import HOSTimeline from "@/components/drivers/HOSTimeline";
+import DriverCertifications from "@/components/drivers/DriverCertifications";
+import DriverLeaderboard from "@/components/drivers/DriverLeaderboard";
 import type { Driver, DriverInsert } from "@/types";
 import { cn } from "@/lib/utils";
 

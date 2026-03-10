@@ -288,54 +288,20 @@ const Drivers = () => {
             )}
           </div>
 
-          {/* Leaderboard */}
+          {/* Safety Leaderboard */}
           <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2 }}>
-            <Card className="h-full">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-medium flex items-center gap-2">
-                  <Trophy className="h-4 w-4 text-warning" /> Performance Leaderboard
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="p-0">
-                <ScrollArea className="h-[400px] px-4 pb-4">
-                  <div className="space-y-1.5">
-                    {leaderboard.length === 0 ? (
-                      <p className="text-center text-sm text-muted-foreground py-6">No drivers yet</p>
-                    ) : (
-                      leaderboard.map((d, i) => (
-                        <div key={d.id} className="flex items-center gap-3 p-2.5 rounded-lg hover:bg-muted/50 transition-colors">
-                          <span className={cn(
-                            "h-6 w-6 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0",
-                            i === 0 ? "bg-warning text-warning-foreground" : i === 1 ? "bg-muted text-foreground" : i === 2 ? "bg-warning/20 text-warning" : "bg-muted text-muted-foreground"
-                          )}>
-                            {i + 1}
-                          </span>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-xs font-medium truncate">{d.full_name}</p>
-                            <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
-                              <span>{d.deliveries} deliveries</span>
-                              <span>·</span>
-                              <span className="flex items-center gap-0.5">
-                                <Star className="h-2.5 w-2.5 fill-warning text-warning" />
-                                {d.rating.toFixed(1)}
-                              </span>
-                            </div>
-                          </div>
-                          <div className="text-right shrink-0">
-                            <p className={cn("text-xs font-bold", d.onTime >= 95 ? "text-success" : d.onTime >= 85 ? "text-foreground" : "text-warning")}>
-                              {d.onTime}%
-                            </p>
-                            <p className="text-[9px] text-muted-foreground">on-time</p>
-                          </div>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </ScrollArea>
-              </CardContent>
-            </Card>
+            <DriverLeaderboard drivers={drivers} />
           </motion.div>
         </div>
+
+        {/* Driver Safety Scorecards */}
+        {drivers.length > 0 && <DriverScorecards drivers={drivers} />}
+
+        {/* HOS Timeline */}
+        {drivers.length > 0 && <HOSTimeline drivers={drivers} />}
+
+        {/* Certifications */}
+        {drivers.length > 0 && <DriverCertifications drivers={drivers} />}
       </div>
     </DashboardLayout>
   );

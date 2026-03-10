@@ -241,7 +241,7 @@ const Shipments = () => {
                 <div><span className="text-muted-foreground">Origin</span><p className="font-medium mt-0.5">{selectedShipment.origin_address}</p></div>
                 <div><span className="text-muted-foreground">Destination</span><p className="font-medium mt-0.5">{selectedShipment.destination_address}</p></div>
                 <div><span className="text-muted-foreground">Cargo</span><p className="font-medium mt-0.5 capitalize">{selectedShipment.cargo_type}</p></div>
-                <div><span className="text-muted-foreground">Weight</span><p className="font-medium mt-0.5">{selectedShipment.weight_kg ? `${selectedShipment.weight_kg} kg` : "—"}</p></div>
+                <div><span className="text-muted-foreground">Weight</span><p className="font-medium mt-0.5">{formatWeight(selectedShipment.weight_kg ? Number(selectedShipment.weight_kg) : null)}</p></div>
                 <div><span className="text-muted-foreground">Priority</span><p className="mt-0.5"><StatusBadge status={selectedShipment.priority} /></p></div>
                 <div><span className="text-muted-foreground">Created</span><p className="font-medium mt-0.5">{format(new Date(selectedShipment.created_at), "MMM d, yyyy")}</p></div>
               </div>

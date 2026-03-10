@@ -301,9 +301,9 @@ const Fleet = () => {
                       <div className="absolute top-3 left-3 z-10">
                         <Checkbox checked={selectedIds.has(v.id)} onCheckedChange={() => toggleSelect(v.id)} />
                       </div>
+                      <CardContent className="p-4 space-y-3">
                         <div className="h-24 rounded-lg bg-gradient-to-br from-muted/60 to-muted flex items-center justify-center">
                           <Truck className="h-10 w-10 text-muted-foreground/30 group-hover:scale-110 transition-transform" />
-                        </div>
                         </div>
                         <div className="flex items-start justify-between">
                           <div>

@@ -302,7 +302,7 @@ const Drivers = () => {
                         <div key={d.id} className="flex items-center gap-3 p-2.5 rounded-lg hover:bg-muted/50 transition-colors">
                           <span className={cn(
                             "h-6 w-6 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0",
-                            i === 0 ? "bg-warning text-warning-foreground" : i === 1 ? "bg-muted text-foreground" : i === 2 ? "bg-amber-700/20 text-amber-700" : "bg-muted text-muted-foreground"
+                            i === 0 ? "bg-warning text-warning-foreground" : i === 1 ? "bg-muted text-foreground" : i === 2 ? "bg-warning/20 text-warning" : "bg-muted text-muted-foreground"
                           )}>
                             {i + 1}
                           </span>

@@ -79,7 +79,7 @@ export async function insertViolation(violation: {
 }) {
   const { error } = await supabase
     .from("geofence_violations")
-    .insert(violation as Record<string, unknown>);
+    .insert(violation);
   if (error) throw error;
 }
 

@@ -57,6 +57,7 @@ export default function VehicleDetailDrawer({ vehicle, open, onClose, trailPoint
   const [savingEdit, setSavingEdit] = useState(false);
   const { data: drivers = [] } = useDrivers();
   const queryClient = useQueryClient();
+  const { formatSpeed, formatDistanceShort } = useDistanceUnit();
 
   // Reset edit state when vehicle changes
   useEffect(() => {

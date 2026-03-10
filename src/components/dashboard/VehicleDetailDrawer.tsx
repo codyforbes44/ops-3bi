@@ -147,10 +147,25 @@ export default function VehicleDetailDrawer({ vehicle, open, onClose, trailPoint
                 )}
               </div>
             </div>
-            <Badge className={cn("shrink-0 gap-1", cfg.className)}>
-              <StatusIcon className="h-3 w-3" />
-              {cfg.label}
-            </Badge>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7"
+                onClick={() => {
+                  if (!editing) {
+                    setEditForm({ name: vehicle.name, license_plate: "", type: "" });
+                  }
+                  setEditing(!editing);
+                }}
+              >
+                {editing ? <X className="h-3.5 w-3.5" /> : <Pencil className="h-3.5 w-3.5" />}
+              </Button>
+              <Badge className={cn("gap-1", cfg.className)}>
+                <StatusIcon className="h-3 w-3" />
+                {cfg.label}
+              </Badge>
+            </div>
           </div>
         </SheetHeader>
 

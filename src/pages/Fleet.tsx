@@ -298,10 +298,11 @@ const Fleet = () => {
                 const si = statusIndicator[v.status] || statusIndicator.offline;
                 return (
                   <motion.div key={v.id} variants={item}>
-                    <Card className="hover:shadow-md transition-shadow group">
+                    <Card className={cn("hover:shadow-md transition-shadow group relative", selectedIds.has(v.id) && "ring-2 ring-primary")}>
+                      <div className="absolute top-3 left-3 z-10">
+                        <Checkbox checked={selectedIds.has(v.id)} onCheckedChange={() => toggleSelect(v.id)} />
+                      </div>
                       <CardContent className="p-4 space-y-3">
-                        {/* Vehicle image placeholder */}
-                        <div className="h-24 rounded-lg bg-gradient-to-br from-muted/60 to-muted flex items-center justify-center">
                           <Truck className="h-10 w-10 text-muted-foreground/30 group-hover:scale-110 transition-transform" />
                         </div>
                         <div className="flex items-start justify-between">

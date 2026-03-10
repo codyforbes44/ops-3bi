@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import { Truck, Navigation, Pause, StopCircle, Fuel, Gauge, Wrench, AlertTriangle } from "lucide-react";
+import { Truck, Navigation, Pause, StopCircle, Fuel, Gauge, Wrench, AlertTriangle, ExternalLink } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import { Progress } from "@/components/ui/progress";
@@ -9,6 +9,7 @@ interface VehicleListPanelProps {
   vehicles: TrackedVehicle[];
   selectedId: string | null;
   onSelect: (id: string) => void;
+  onOpenDetail?: (id: string) => void;
 }
 
 const statusConfig = {
@@ -27,7 +28,7 @@ function getAlerts(v: TrackedVehicle): { lowFuel: boolean; overdueMaintenance: b
   return { lowFuel, overdueMaintenance };
 }
 
-export default function VehicleListPanel({ vehicles, selectedId, onSelect }: VehicleListPanelProps) {
+export default function VehicleListPanel({ vehicles, selectedId, onSelect, onOpenDetail }: VehicleListPanelProps) {
   const moving = vehicles.filter((v) => v.status === "moving");
   const other = vehicles.filter((v) => v.status !== "moving");
   const selected = selectedId ? vehicles.find((v) => v.id === selectedId) : null;
@@ -86,7 +87,7 @@ export default function VehicleListPanel({ vehicles, selectedId, onSelect }: Veh
             </p>
           )}
           {moving.map((v) => (
-            <VehicleRow key={v.id} vehicle={v} selected={selectedId === v.id} onSelect={onSelect} />
+            <VehicleRow key={v.id} vehicle={v} selected={selectedId === v.id} onSelect={onSelect} onOpenDetail={onOpenDetail} />
           ))}
 
           {other.length > 0 && (
@@ -95,7 +96,7 @@ export default function VehicleListPanel({ vehicles, selectedId, onSelect }: Veh
             </p>
           )}
           {other.map((v) => (
-            <VehicleRow key={v.id} vehicle={v} selected={selectedId === v.id} onSelect={onSelect} />
+            <VehicleRow key={v.id} vehicle={v} selected={selectedId === v.id} onSelect={onSelect} onOpenDetail={onOpenDetail} />
           ))}
         </div>
       </ScrollArea>
@@ -107,10 +108,12 @@ function VehicleRow({
   vehicle,
   selected,
   onSelect,
+  onOpenDetail,
 }: {
   vehicle: TrackedVehicle;
   selected: boolean;
   onSelect: (id: string) => void;
+  onOpenDetail?: (id: string) => void;
 }) {
   const cfg = statusConfig[vehicle.status];
   const alerts = getAlerts(vehicle);
@@ -183,6 +186,14 @@ function VehicleRow({
           </div>
           {vehicle.speed_kmh > 0 && (
             <span className="text-[10px] text-muted-foreground">{Math.round(vehicle.speed_kmh)} km/h</span>
+          )}
+          {onOpenDetail && selected && (
+            <button
+              onClick={(e) => { e.stopPropagation(); onOpenDetail(vehicle.id); }}
+              className="text-[10px] text-primary hover:underline flex items-center gap-0.5 mt-0.5"
+            >
+              <ExternalLink className="h-2.5 w-2.5" /> Details
+            </button>
           )}
         </div>
       </button>

@@ -16,6 +16,7 @@ import { isInsideCircle, insertViolation } from "@/lib/api/geofences";
 import { toast } from "@/hooks/use-toast";
 import VehicleListPanel from "./VehicleListPanel";
 import GeofencePanel from "./GeofencePanel";
+import VehicleDetailDrawer from "./VehicleDetailDrawer";
 
 interface DeliveryPin {
   id: string;
@@ -61,6 +62,7 @@ const RouteMapSection = () => {
   const [panelOpen, setPanelOpen] = useState(true);
   const [panelMode, setPanelMode] = useState<"vehicles" | "geofences">("vehicles");
   const [showTrails, setShowTrails] = useState(true);
+  const [drawerVehicleId, setDrawerVehicleId] = useState<string | null>(null);
   const mapContainer = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const markersRef = useRef<mapboxgl.Marker[]>([]);
@@ -652,6 +654,7 @@ const RouteMapSection = () => {
                       vehicles={vehicles}
                       selectedId={selectedVehicleId}
                       onSelect={handleSelectVehicle}
+                      onOpenDetail={(id) => setDrawerVehicleId(id)}
                     />
                   ) : (
                     <GeofencePanel onGeofenceCreated={() => refetchGeofences()} />
@@ -662,6 +665,13 @@ const RouteMapSection = () => {
           </div>
         </CardContent>
       </Card>
+
+      <VehicleDetailDrawer
+        vehicle={vehicles.find((v) => v.id === drawerVehicleId) ?? null}
+        open={!!drawerVehicleId}
+        onClose={() => setDrawerVehicleId(null)}
+        trailPoints={drawerVehicleId ? trailsRef.current.get(drawerVehicleId) ?? [] : []}
+      />
     </motion.div>
   );
 };

@@ -82,6 +82,7 @@ function dbVehicleToTracked(row: Record<string, unknown>): TrackedVehicle | null
     fuel_level: (row.fuel_level as number) ?? null,
     mileage_km: (row.mileage_km as number) ?? null,
     last_maintenance_date: (row.last_maintenance_date as string) ?? null,
+    next_maintenance_date: (row.next_maintenance_date as string) ?? null,
   };
 }
 

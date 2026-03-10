@@ -119,6 +119,7 @@ function VehicleRow({
   onSelect: (id: string) => void;
   onOpenDetail?: (id: string) => void;
 }) {
+  const { formatSpeed, formatDistanceShort } = useDistanceUnit();
   const cfg = statusConfig[vehicle.status];
   const alerts = getAlerts(vehicle);
   const hasAlert = alerts.lowFuel || alerts.overdueMaintenance || alerts.maintenanceSoon;

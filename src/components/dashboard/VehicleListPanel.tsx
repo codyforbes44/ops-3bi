@@ -32,6 +32,7 @@ function getAlerts(v: TrackedVehicle): { lowFuel: boolean; overdueMaintenance: b
 }
 
 export default function VehicleListPanel({ vehicles, selectedId, onSelect, onOpenDetail }: VehicleListPanelProps) {
+  const { formatDistanceShort, formatSpeed } = useDistanceUnit();
   const moving = vehicles.filter((v) => v.status === "moving");
   const other = vehicles.filter((v) => v.status !== "moving");
   const selected = selectedId ? vehicles.find((v) => v.id === selectedId) : null;

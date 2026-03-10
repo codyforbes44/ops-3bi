@@ -1,21 +1,26 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { format, differenceInDays, isBefore, addDays } from "date-fns";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   Truck, Navigation, Pause, StopCircle, Fuel, Gauge, Wrench,
-  MapPin, Compass, Calendar as CalendarIcon, AlertTriangle, Activity, CalendarPlus, Check, UserRound,
+  MapPin, Compass, Calendar as CalendarIcon, AlertTriangle, Activity, CalendarPlus, Check, UserRound, Pencil, X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { useDrivers } from "@/hooks/useDrivers";
+import { useQueryClient } from "@tanstack/react-query";
+import { queryKeys } from "@/lib/queryKeys";
+import { VEHICLE_TYPES } from "@/lib/constants";
 import type { TrackedVehicle } from "@/hooks/useVehicleTracking";
 
 interface VehicleDetailDrawerProps {
@@ -46,11 +51,48 @@ export default function VehicleDetailDrawer({ vehicle, open, onClose, trailPoint
   const [assigningDriver, setAssigningDriver] = useState(false);
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
   const [datePickerOpen, setDatePickerOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [editForm, setEditForm] = useState({ name: "", license_plate: "", type: "" });
+  const [savingEdit, setSavingEdit] = useState(false);
   const { data: drivers = [] } = useDrivers();
+  const queryClient = useQueryClient();
+
+  // Reset edit state when vehicle changes
+  useEffect(() => {
+    if (vehicle) {
+      setEditForm({ name: vehicle.name, license_plate: "", type: "" });
+      setEditing(false);
+    }
+  }, [vehicle?.id]);
 
   if (!vehicle) return null;
 
   const assignedDriverId = drivers.find((d) => d.vehicle_id === vehicle.id)?.id ?? null;
+
+  const handleSaveEdit = async () => {
+    if (vehicle.id.startsWith("demo-")) {
+      toast({ title: "Demo mode", description: "Editing is disabled for demo vehicles.", variant: "destructive" });
+      return;
+    }
+    if (!editForm.name.trim()) {
+      toast({ title: "Validation", description: "Vehicle name is required.", variant: "destructive" });
+      return;
+    }
+    setSavingEdit(true);
+    const updates: Record<string, string> = { name: editForm.name.trim() };
+    if (editForm.license_plate.trim()) updates.license_plate = editForm.license_plate.trim();
+    if (editForm.type) updates.type = editForm.type;
+
+    const { error } = await supabase.from("vehicles").update(updates).eq("id", vehicle.id);
+    setSavingEdit(false);
+    if (error) {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "Vehicle updated", description: `${editForm.name} saved successfully.` });
+      queryClient.invalidateQueries({ queryKey: queryKeys.vehicles });
+      setEditing(false);
+    }
+  };
 
   const cfg = statusConfig[vehicle.status];
   const StatusIcon = cfg.icon;
@@ -105,10 +147,25 @@ export default function VehicleDetailDrawer({ vehicle, open, onClose, trailPoint
                 )}
               </div>
             </div>
-            <Badge className={cn("shrink-0 gap-1", cfg.className)}>
-              <StatusIcon className="h-3 w-3" />
-              {cfg.label}
-            </Badge>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7"
+                onClick={() => {
+                  if (!editing) {
+                    setEditForm({ name: vehicle.name, license_plate: "", type: "" });
+                  }
+                  setEditing(!editing);
+                }}
+              >
+                {editing ? <X className="h-3.5 w-3.5" /> : <Pencil className="h-3.5 w-3.5" />}
+              </Button>
+              <Badge className={cn("gap-1", cfg.className)}>
+                <StatusIcon className="h-3 w-3" />
+                {cfg.label}
+              </Badge>
+            </div>
           </div>
         </SheetHeader>
 
@@ -138,7 +195,52 @@ export default function VehicleDetailDrawer({ vehicle, open, onClose, trailPoint
               </div>
             )}
 
-            {/* Live Metrics */}
+            {/* Edit Vehicle */}
+            {editing && (
+              <section className="rounded-lg border border-primary/20 bg-primary/5 p-4 space-y-3">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-primary">Edit Vehicle</h3>
+                <div className="space-y-2">
+                  <div className="space-y-1">
+                    <Label className="text-xs">Name</Label>
+                    <Input
+                      value={editForm.name}
+                      onChange={(e) => setEditForm((f) => ({ ...f, name: e.target.value }))}
+                      placeholder="Vehicle name"
+                      className="h-8 text-sm"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">License Plate</Label>
+                    <Input
+                      value={editForm.license_plate}
+                      onChange={(e) => setEditForm((f) => ({ ...f, license_plate: e.target.value }))}
+                      placeholder="Leave blank to keep current"
+                      className="h-8 text-sm font-mono"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Type</Label>
+                    <Select value={editForm.type || undefined} onValueChange={(v) => setEditForm((f) => ({ ...f, type: v }))}>
+                      <SelectTrigger className="h-8 text-sm">
+                        <SelectValue placeholder="Keep current" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {VEHICLE_TYPES.map((t) => (
+                          <SelectItem key={t} value={t} className="capitalize">{t}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <Button size="sm" className="flex-1 gap-1" onClick={handleSaveEdit} disabled={savingEdit}>
+                    <Check className="h-3.5 w-3.5" />
+                    {savingEdit ? "Saving…" : "Save Changes"}
+                  </Button>
+                  <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>Cancel</Button>
+                </div>
+              </section>
+            )}
             <section>
               <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">
                 Live Metrics

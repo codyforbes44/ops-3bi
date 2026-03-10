@@ -41,7 +41,7 @@ const statusIndicator = {
 
 const fuelLevel = () => Math.round(30 + Math.random() * 70); // mock
 
-const columns: Column<Vehicle>[] = [
+const makeColumns = (formatDistanceShort: (km: number | null | undefined) => string): Column<Vehicle>[] => [
   { header: "Vehicle", cell: (v) => (
     <div className="flex items-center gap-2">
       <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
@@ -56,7 +56,7 @@ const columns: Column<Vehicle>[] = [
   { header: "Plate", cell: (v) => <span className="font-mono text-sm">{v.license_plate}</span> },
   { header: "Type", cell: (v) => <span className="capitalize text-sm">{v.type}</span> },
   { header: "Capacity", cell: (v) => <span className="text-sm">{v.capacity_kg} kg</span> },
-  { header: "Mileage", id: "mileage" },
+  { header: "Mileage", cell: (v) => <span className="text-sm">{formatDistanceShort(v.mileage_km ? Number(v.mileage_km) : null)}</span> },
   { header: "Status", cell: (v) => <StatusBadge status={v.status} /> },
 ];
 

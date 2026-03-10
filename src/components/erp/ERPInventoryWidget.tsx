@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,8 +13,6 @@ const ERPInventoryWidget = () => {
   const [pendingOrders, setPendingOrders] = useState(0);
 
   useEffect(() => {
-    if (!user) return;
-
     const fetchData = async () => {
       const { data: inventory } = await supabase
         .from("erp_inventory")
@@ -37,24 +35,7 @@ const ERPInventoryWidget = () => {
     };
 
     fetchData();
-  }, [user]);
-
-  const convertToShipment = async (order: any) => {
-    try {
-      await supabase.from("shipments").insert({
-        origin_address: "Warehouse",
-        destination_address: order.shipping_address || "TBD",
-        cargo_type: "erp_order",
-        priority: order.priority,
-        notes: `ERP Order: ${order.order_number || order.id}`,
-        created_by: user?.id,
-      });
-      await supabase.from("erp_orders").update({ status: "processing" }).eq("id", order.id);
-      toast.success("Shipment created from ERP order");
-    } catch (e: any) {
-      toast.error(e.message);
-    }
-  };
+  }, []);
 
   if (lowStock.length === 0 && pendingOrders === 0) return null;
 

@@ -23,7 +23,7 @@ const Index = () => {
           </div>
           <div className="flex items-center gap-2 sm:gap-3">
             <Button variant="ghost" size="sm" onClick={() => navigate("/auth")}>Sign In</Button>
-            <Button size="sm" onClick={() => navigate("/auth")}>Get Started</Button>
+            <Button size="sm" onClick={() => navigate("/dashboard")}>Go to Dashboard</Button>
           </div>
         </div>
       </header>
@@ -39,8 +39,8 @@ const Index = () => {
             Reduce delivery costs by 10–20% and improve delivery times by up to 30% with intelligent route optimization, fleet management, and real-time analytics.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
-            <Button size="lg" className="w-full sm:w-auto" onClick={() => navigate("/auth")}>
-              Start Free Trial <ArrowRight className="ml-2 h-4 w-4" />
+            <Button size="lg" className="w-full sm:w-auto" onClick={() => navigate("/dashboard")}>
+              Explore Dashboard <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
             <Button size="lg" variant="outline" className="w-full sm:w-auto" onClick={() => navigate("/demo")}>
               <Zap className="mr-2 h-4 w-4" /> View Demo

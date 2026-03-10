@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -7,20 +6,16 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Activity } from "lucide-react";
 
 const ERPSyncLogs = () => {
-  const { user } = useAuth();
   const [logs, setLogs] = useState<any[]>([]);
 
-  const fetchLogs = async () => {
-    if (!user) return;
-    const { data } = await supabase
+  useEffect(() => {
+    supabase
       .from("erp_sync_logs")
       .select("*")
       .order("created_at", { ascending: false })
-      .limit(50);
-    if (data) setLogs(data);
-  };
-
-  useEffect(() => { fetchLogs(); }, [user]);
+      .limit(50)
+      .then(({ data }) => { if (data) setLogs(data); });
+  }, []);
 
   return (
     <Card>

@@ -22,7 +22,6 @@ const ERP = () => {
   const [wizardOpen, setWizardOpen] = useState(false);
 
   const fetchAll = async () => {
-    if (!user) return;
     const [c, i, o] = await Promise.all([
       supabase.from("erp_connections").select("*").order("created_at", { ascending: false }),
       supabase.from("erp_inventory").select("*").order("synced_at", { ascending: false }).limit(50),
@@ -33,7 +32,7 @@ const ERP = () => {
     if (o.data) setOrders(o.data);
   };
 
-  useEffect(() => { fetchAll(); }, [user]);
+  useEffect(() => { fetchAll(); }, []);
 
   const convertToShipment = async (order: any) => {
     try {
@@ -43,7 +42,7 @@ const ERP = () => {
         cargo_type: "erp_order",
         priority: order.priority,
         notes: `ERP Order: ${order.order_number || order.id}`,
-        created_by: user?.id,
+        created_by: user?.id || null,
       });
       await supabase.from("erp_orders").update({ status: "processing" }).eq("id", order.id);
       toast.success("Shipment created");

@@ -15,19 +15,9 @@ type Msg = { role: "user" | "assistant"; content: string };
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/support-chat`;
 
 const ChatPanel = ({
-  messages,
-  input,
-  setInput,
-  isLoading,
-  send,
-  onClose,
+  messages, input, setInput, isLoading, send, onClose,
 }: {
-  messages: Msg[];
-  input: string;
-  setInput: (v: string) => void;
-  isLoading: boolean;
-  send: () => void;
-  onClose: () => void;
+  messages: Msg[]; input: string; setInput: (v: string) => void; isLoading: boolean; send: () => void; onClose: () => void;
 }) => {
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -37,7 +27,6 @@ const ChatPanel = ({
 
   return (
     <div className="flex flex-col h-full">
-      {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b bg-primary text-primary-foreground shrink-0">
         <div className="flex items-center gap-2">
           <MessageCircle className="h-5 w-5" />
@@ -48,7 +37,6 @@ const ChatPanel = ({
         </button>
       </div>
 
-      {/* Messages */}
       <ScrollArea className="flex-1 px-4" ref={scrollRef}>
         {messages.length === 0 && (
           <div className="text-center py-12 text-muted-foreground text-sm">
@@ -67,7 +55,6 @@ const ChatPanel = ({
         )}
       </ScrollArea>
 
-      {/* Input */}
       <div className="p-3 border-t shrink-0">
         <form onSubmit={(e) => { e.preventDefault(); send(); }} className="flex gap-2">
           <Input
@@ -95,7 +82,7 @@ const SupportChat = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [conversationId, setConversationId] = useState<string | null>(null);
 
-  // Load existing conversation
+  // Load existing conversation (only if logged in)
   useEffect(() => {
     if (!user || !open) return;
     const loadConversation = async () => {
@@ -122,7 +109,7 @@ const SupportChat = () => {
 
   const ensureConversation = async () => {
     if (conversationId) return conversationId;
-    if (!user) return null;
+    if (!user) return null; // demo mode — skip DB persistence
     const { data, error } = await supabase
       .from("chat_conversations")
       .insert({ user_id: user.id })
@@ -134,7 +121,7 @@ const SupportChat = () => {
   };
 
   const send = async () => {
-    if (!input.trim() || isLoading || !user) return;
+    if (!input.trim() || isLoading) return;
     const userMsg: Msg = { role: "user", content: input.trim() };
     setInput("");
     setMessages((prev) => [...prev, userMsg]);
@@ -222,8 +209,6 @@ const SupportChat = () => {
     }
   };
 
-  if (!user) return null;
-
   const chatPanel = (
     <ChatPanel
       messages={messages}
@@ -237,7 +222,6 @@ const SupportChat = () => {
 
   return (
     <>
-      {/* Floating bubble */}
       {!open && (
         <button
           onClick={() => setOpen(true)}
@@ -248,7 +232,6 @@ const SupportChat = () => {
         </button>
       )}
 
-      {/* Mobile: full-screen bottom sheet */}
       {isMobile ? (
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetContent side="bottom" className="h-[85vh] p-0 rounded-t-2xl">

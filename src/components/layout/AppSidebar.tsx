@@ -48,7 +48,7 @@ const AppSidebar = () => {
     .slice(0, 2);
 
   return (
-    <Sidebar collapsible="icon">
+    <Sidebar collapsible="icon" className="hidden md:flex">
       <SidebarHeader className="p-4">
         <div className="flex items-center gap-3 cursor-pointer" onClick={() => navigate("/dashboard")}>
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-sidebar-primary shrink-0">

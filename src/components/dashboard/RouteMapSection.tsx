@@ -422,13 +422,33 @@ const RouteMapSection = () => {
 function vehiclePopupHtml(v: TrackedVehicle): string {
   const statusColor = v.status === "moving" ? "#3b82f6" : v.status === "idle" ? "#f59e0b" : "#6b7280";
   const statusLabel = v.status === "moving" ? "In Transit" : v.status === "idle" ? "Idle" : "Stopped";
+  const fuelColor = v.fuel_level != null && v.fuel_level < 30 ? "#ef4444" : v.fuel_level != null && v.fuel_level < 60 ? "#f59e0b" : "#22c55e";
+  const fuelWidth = v.fuel_level != null ? Math.round(v.fuel_level) : 0;
+  const mileage = v.mileage_km != null ? `${(v.mileage_km / 1000).toFixed(1)}k km` : "—";
+  const maintenance = v.last_maintenance_date
+    ? new Date(v.last_maintenance_date).toLocaleDateString("en-US", { month: "short", day: "numeric" })
+    : "—";
+
   return `
     <div style="font-size:13px;font-weight:700;">${v.name}</div>
-    <div style="font-size:11px;color:#888;margin-top:2px;">🚛 ${v.driver}</div>
+    ${v.driver ? `<div style="font-size:11px;color:#888;margin-top:2px;">🚛 ${v.driver}</div>` : ""}
     <div style="display:flex;align-items:center;gap:4px;margin-top:4px;">
       <span style="width:6px;height:6px;border-radius:50%;background:${statusColor};display:inline-block;"></span>
       <span style="font-size:11px;color:#666;">${statusLabel}</span>
       ${v.speed_kmh > 0 ? `<span style="font-size:11px;color:#666;margin-left:4px;">${Math.round(v.speed_kmh)} km/h</span>` : ""}
+    </div>
+    <div style="margin-top:6px;border-top:1px solid #e5e7eb;padding-top:6px;">
+      <div style="display:flex;align-items:center;gap:4px;margin-bottom:4px;">
+        <span style="font-size:10px;color:#888;width:32px;">Fuel</span>
+        <div style="flex:1;height:6px;background:#e5e7eb;border-radius:3px;overflow:hidden;">
+          <div style="width:${fuelWidth}%;height:100%;background:${fuelColor};border-radius:3px;"></div>
+        </div>
+        <span style="font-size:10px;color:#666;width:28px;text-align:right;">${v.fuel_level != null ? Math.round(v.fuel_level) + "%" : "—"}</span>
+      </div>
+      <div style="display:flex;gap:12px;font-size:10px;color:#888;">
+        <span>🛣️ ${mileage}</span>
+        <span>🔧 ${maintenance}</span>
+      </div>
     </div>
   `;
 }

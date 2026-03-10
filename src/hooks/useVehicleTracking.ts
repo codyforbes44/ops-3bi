@@ -10,6 +10,9 @@ export interface TrackedVehicle {
   heading: number;
   lng: number;
   lat: number;
+  fuel_level: number | null;
+  mileage_km: number | null;
+  last_maintenance_date: string | null;
 }
 
 // Fallback demo vehicles when no DB data has positions
@@ -49,10 +52,10 @@ interface SimVehicle extends TrackedVehicle {
 }
 
 const DEMO_VEHICLES: SimVehicle[] = [
-  { id: "demo-v1", name: "Truck A-12", driver: "Mike Chen", status: "moving", speed_kmh: 45, heading: 0, lng: 0, lat: 0, routeIndex: 0, progress: 0.15 },
-  { id: "demo-v2", name: "Van B-07", driver: "Sarah Lin", status: "moving", speed_kmh: 38, heading: 0, lng: 0, lat: 0, routeIndex: 0, progress: 0.55 },
-  { id: "demo-v3", name: "Truck C-03", driver: "James Park", status: "moving", speed_kmh: 52, heading: 0, lng: 0, lat: 0, routeIndex: 1, progress: 0.3 },
-  { id: "demo-v4", name: "Van D-19", driver: "Ana Torres", status: "idle", speed_kmh: 0, heading: 0, lng: -87.645, lat: 41.868, routeIndex: -1, progress: 0 },
+  { id: "demo-v1", name: "Truck A-12", driver: "Mike Chen", status: "moving", speed_kmh: 45, heading: 0, lng: 0, lat: 0, routeIndex: 0, progress: 0.15, fuel_level: 72, mileage_km: 45200, last_maintenance_date: "2026-02-15" },
+  { id: "demo-v2", name: "Van B-07", driver: "Sarah Lin", status: "moving", speed_kmh: 38, heading: 0, lng: 0, lat: 0, routeIndex: 0, progress: 0.55, fuel_level: 55, mileage_km: 31800, last_maintenance_date: "2026-01-28" },
+  { id: "demo-v3", name: "Truck C-03", driver: "James Park", status: "moving", speed_kmh: 52, heading: 0, lng: 0, lat: 0, routeIndex: 1, progress: 0.3, fuel_level: 88, mileage_km: 12400, last_maintenance_date: "2026-03-01" },
+  { id: "demo-v4", name: "Van D-19", driver: "Ana Torres", status: "idle", speed_kmh: 0, heading: 0, lng: -87.645, lat: 41.868, routeIndex: -1, progress: 0, fuel_level: 40, mileage_km: 67300, last_maintenance_date: "2025-12-10" },
 ];
 
 function mapTrackingStatus(s: string | null): "moving" | "idle" | "stopped" {
@@ -75,6 +78,9 @@ function dbVehicleToTracked(row: Record<string, unknown>): TrackedVehicle | null
     heading: (row.heading as number) ?? 0,
     lng,
     lat,
+    fuel_level: (row.fuel_level as number) ?? null,
+    mileage_km: (row.mileage_km as number) ?? null,
+    last_maintenance_date: (row.last_maintenance_date as string) ?? null,
   };
 }
 

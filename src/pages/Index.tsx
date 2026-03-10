@@ -21,10 +21,7 @@ const Index = () => {
             <Truck className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
             <span className="font-display text-lg sm:text-xl font-bold">3BI.AI (Sandbox)</span>
           </div>
-          <div className="flex items-center gap-2 sm:gap-3">
-            <Button variant="ghost" size="sm" onClick={() => navigate("/auth")}>Sign In</Button>
-            <Button size="sm" onClick={() => navigate("/dashboard")}>Go to Dashboard</Button>
-          </div>
+          <Button size="sm" onClick={() => navigate("/dashboard")}>Go to Dashboard</Button>
         </div>
       </header>
 
@@ -68,27 +65,6 @@ const Index = () => {
           </div>
         </section>
 
-        {/* Pricing */}
-        <section className="container px-4 sm:px-6 py-12 sm:py-16 text-center space-y-6 sm:space-y-8">
-          <h2 className="font-display text-2xl sm:text-3xl font-bold">Simple, Transparent Pricing</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5 sm:gap-6 max-w-4xl mx-auto">
-            {[
-              { tier: "Free", price: "$0", features: ["50 optimizations/month", "Basic dashboard", "Up to 3 vehicles"] },
-              { tier: "Pro", price: "$99", features: ["Unlimited optimizations", "Full analytics", "Up to 10 vehicles", "Priority support"], popular: true },
-              { tier: "Enterprise", price: "$999", features: ["Unlimited everything", "Custom integrations", "API access", "Dedicated support", "SLA guarantee"] },
-            ].map((p) => (
-              <div key={p.tier} className={`p-5 sm:p-6 rounded-xl border bg-card space-y-4 ${p.popular ? "ring-2 ring-primary relative" : ""}`}>
-                {p.popular && <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-primary text-primary-foreground text-xs px-3 py-1 rounded-full font-medium">Most Popular</span>}
-                <h3 className="font-display text-xl font-bold">{p.tier}</h3>
-                <p className="text-3xl font-display font-bold">{p.price}<span className="text-base font-normal text-muted-foreground">/mo</span></p>
-                <ul className="text-sm space-y-2 text-muted-foreground">
-                  {p.features.map((f) => <li key={f}>✓ {f}</li>)}
-                </ul>
-                <Button className="w-full" variant={p.popular ? "default" : "outline"} onClick={() => navigate("/auth")}>Get Started</Button>
-              </div>
-            ))}
-          </div>
-        </section>
       </main>
 
       <footer className="border-t py-6 sm:py-8">

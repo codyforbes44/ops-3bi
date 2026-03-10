@@ -1,5 +1,5 @@
 import { useState, useMemo, useRef, useEffect } from "react";
-import { Bell, Wrench, AlertTriangle, Clock, ShieldAlert, X } from "lucide-react";
+import { Bell, Wrench, AlertTriangle, Clock, ShieldAlert, X, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";

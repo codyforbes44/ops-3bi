@@ -17,10 +17,21 @@ const statusConfig = {
   stopped: { label: "Stopped", icon: StopCircle, dotClass: "bg-muted-foreground", textClass: "text-muted-foreground" },
 } as const;
 
+const LOW_FUEL_THRESHOLD = 25;
+const MAINTENANCE_OVERDUE_DAYS = 0; // 0 = past date means overdue
+
+function getAlerts(v: TrackedVehicle): { lowFuel: boolean; overdueMaintenance: boolean } {
+  const lowFuel = v.fuel_level != null && v.fuel_level < LOW_FUEL_THRESHOLD;
+  const overdueMaintenance = v.last_maintenance_date != null &&
+    new Date(v.last_maintenance_date).getTime() < Date.now() - 90 * 24 * 60 * 60 * 1000; // >90 days ago
+  return { lowFuel, overdueMaintenance };
+}
+
 export default function VehicleListPanel({ vehicles, selectedId, onSelect }: VehicleListPanelProps) {
   const moving = vehicles.filter((v) => v.status === "moving");
   const other = vehicles.filter((v) => v.status !== "moving");
   const selected = selectedId ? vehicles.find((v) => v.id === selectedId) : null;
+  const alertCount = vehicles.filter((v) => { const a = getAlerts(v); return a.lowFuel || a.overdueMaintenance; }).length;
 
   return (
     <div className="flex flex-col h-full">

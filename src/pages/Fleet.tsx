@@ -264,7 +264,7 @@ const Fleet = () => {
                         </div>
                         <div className="flex items-center justify-between text-xs text-muted-foreground">
                           <span className="font-mono">{v.license_plate}</span>
-                          <span>{v.mileage_km ? `${v.mileage_km} km` : "—"}</span>
+                          <span>{formatDistanceShort(v.mileage_km ? Number(v.mileage_km) : null)}</span>
                         </div>
                         {/* Fuel bar */}
                         <div className="space-y-1">

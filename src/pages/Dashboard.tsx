@@ -87,12 +87,14 @@ const Dashboard = () => {
         {loadingStats ? (
           <KPIGridSkeleton />
         ) : (
-          <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
-            <div className="flex gap-4 sm:grid sm:grid-cols-2 lg:grid-cols-4 min-w-max sm:min-w-0">
-              <KPICard title="Active Vehicles" value={safeStats.vehicles} icon={Truck} variant="primary" trend={{ value: 12, isPositive: true }} />
-              <KPICard title="Total Shipments" value={safeStats.shipments} icon={Package} variant="default" trend={{ value: 8, isPositive: true }} />
-              <KPICard title="Deliveries" value={safeStats.deliveries} icon={Map} variant="success" trend={{ value: 15, isPositive: true }} />
-              <KPICard title="Active Routes" value={safeStats.routes} icon={TrendingUp} variant="warning" />
+          <div className="relative -mx-4 px-4 sm:mx-0 sm:px-0">
+            <div className="overflow-x-auto sm:overflow-visible [mask-image:linear-gradient(to_right,black_85%,transparent)] sm:[mask-image:none]">
+              <div className="flex gap-4 sm:grid sm:grid-cols-2 lg:grid-cols-4 min-w-max sm:min-w-0">
+                <KPICard title="Active Vehicles" value={safeStats.vehicles} icon={Truck} variant="primary" trend={{ value: 12, isPositive: true }} />
+                <KPICard title="Total Shipments" value={safeStats.shipments} icon={Package} variant="default" trend={{ value: 8, isPositive: true }} />
+                <KPICard title="Deliveries" value={safeStats.deliveries} icon={Map} variant="success" trend={{ value: 15, isPositive: true }} />
+                <KPICard title="Active Routes" value={safeStats.routes} icon={TrendingUp} variant="warning" />
+              </div>
             </div>
           </div>
         )}

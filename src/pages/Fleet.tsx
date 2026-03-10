@@ -102,11 +102,22 @@ const Fleet = () => {
     });
   }, []);
 
+  const filteredVehicles = useMemo(() => {
+    return vehicles.filter((v) => {
+      if (statusFilter !== "all" && v.status !== statusFilter) return false;
+      if (search) {
+        const q = search.toLowerCase();
+        return v.name.toLowerCase().includes(q) || v.license_plate.toLowerCase().includes(q);
+      }
+      return true;
+    });
+  }, [vehicles, search, statusFilter]);
+
   const toggleSelectAll = useCallback(() => {
     setSelectedIds((prev) =>
       prev.size === filteredVehicles.length ? new Set() : new Set(filteredVehicles.map((v) => v.id))
     );
-  }, []);
+  }, [filteredVehicles]);
 
   const handleBulkStatus = useCallback(async (status: string) => {
     if (selectedIds.size === 0) return;
@@ -118,16 +129,6 @@ const Fleet = () => {
       toast.error(err instanceof Error ? err.message : "Bulk update failed");
     }
   }, [selectedIds, bulkUpdate]);
-
-  const filteredVehicles = useMemo(() => {
-    return vehicles.filter((v) => {
-      if (statusFilter !== "all" && v.status !== statusFilter) return false;
-      if (search) {
-        const q = search.toLowerCase();
-        return v.name.toLowerCase().includes(q) || v.license_plate.toLowerCase().includes(q);
-      }
-      return true;
-    });
   }, [vehicles, search, statusFilter]);
 
   const utilizationData = useMemo(() => {

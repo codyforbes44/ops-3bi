@@ -654,6 +654,7 @@ const RouteMapSection = () => {
                       vehicles={vehicles}
                       selectedId={selectedVehicleId}
                       onSelect={handleSelectVehicle}
+                      onOpenDetail={(id) => setDrawerVehicleId(id)}
                     />
                   ) : (
                     <GeofencePanel onGeofenceCreated={() => refetchGeofences()} />

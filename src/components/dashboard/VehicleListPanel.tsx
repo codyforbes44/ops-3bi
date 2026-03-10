@@ -187,6 +187,14 @@ function VehicleRow({
           {vehicle.speed_kmh > 0 && (
             <span className="text-[10px] text-muted-foreground">{Math.round(vehicle.speed_kmh)} km/h</span>
           )}
+          {onOpenDetail && selected && (
+            <button
+              onClick={(e) => { e.stopPropagation(); onOpenDetail(vehicle.id); }}
+              className="text-[10px] text-primary hover:underline flex items-center gap-0.5 mt-0.5"
+            >
+              <ExternalLink className="h-2.5 w-2.5" /> Details
+            </button>
+          )}
         </div>
       </button>
     </TooltipProvider>

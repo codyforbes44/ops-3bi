@@ -75,6 +75,7 @@ const RouteMapSection = () => {
   const mapStyle = useMapboxStyle();
   const vehicles = useVehicleTracking(true);
   const { data: geofences = [], refetch: refetchGeofences } = useGeofences();
+  const { formatSpeed: fmtSpeed, formatDistanceShort: fmtDist } = useDistanceUnit();
 
   // Handle vehicle selection — fly to it and open popup
   const handleSelectVehicle = useCallback((id: string) => {

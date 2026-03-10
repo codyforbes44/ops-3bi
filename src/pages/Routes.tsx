@@ -68,6 +68,8 @@ const Routes = () => {
   const { data: routes = [], isLoading, error, refetch } = useRoutes();
   const { data: pendingShipments = [] } = usePendingShipments();
   const optimizeRoute = useOptimizeRoute();
+  const { formatDistance } = useDistanceUnit();
+  const columns = useMemo(() => makeColumns(formatDistance), [formatDistance]);
   const [greenRouting, setGreenRouting] = useState(false);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");

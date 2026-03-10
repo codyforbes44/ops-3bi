@@ -60,6 +60,7 @@ const RouteMapSection = () => {
   const [selectedVehicleId, setSelectedVehicleId] = useState<string | null>(null);
   const [panelOpen, setPanelOpen] = useState(true);
   const [panelMode, setPanelMode] = useState<"vehicles" | "geofences">("vehicles");
+  const [showTrails, setShowTrails] = useState(true);
   const mapContainer = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const markersRef = useRef<mapboxgl.Marker[]>([]);

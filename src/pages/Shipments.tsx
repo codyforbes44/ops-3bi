@@ -38,6 +38,7 @@ const Shipments = () => {
   const { user } = useAuth();
   const { data: shipments = [], isLoading } = useShipments();
   const addShipment = useAddShipment();
+  const { formatWeight, weightLabel } = useWeightUnit();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(INITIAL_FORM);
   const [search, setSearch] = useState("");

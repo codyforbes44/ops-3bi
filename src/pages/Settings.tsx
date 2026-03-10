@@ -17,7 +17,9 @@ import { User, Bell, Link2, CreditCard, Shield, Key, Copy, Trash2, Plus, Check, 
 import ThemeToggle from "@/components/ThemeToggle";
 import ReferralCard from "@/components/growth/ReferralCard";
 import { useUserSettings, useSaveProfile, useSaveSettings, useAuditLogs } from "@/hooks/useSettings";
+import { useDistanceUnit } from "@/hooks/useDistanceUnit";
 import { motion } from "framer-motion";
+import { cn } from "@/lib/utils";
 import type { AuditLog } from "@/types";
 
 const container = { hidden: { opacity: 0 }, show: { opacity: 1, transition: { staggerChildren: 0.05 } } };

@@ -103,10 +103,10 @@ const NotificationCenter = () => {
                   {notifications.map((n) => {
                     const Icon = iconMap[n.type];
                     return (
-                      <div
+                       <div
                         key={n.id}
                         className={cn(
-                          "flex items-start gap-3 p-3 transition-colors hover:bg-muted/50",
+                          "flex items-start gap-3 p-3 transition-colors hover:bg-muted/50 group",
                           !n.read && "bg-primary/5"
                         )}
                       >

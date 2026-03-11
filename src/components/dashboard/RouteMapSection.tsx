@@ -628,6 +628,38 @@ const RouteMapSection = () => {
                   size="icon"
                   className={cn(
                     "h-7 w-7 bg-background/90 backdrop-blur-sm border-border/50 shadow-sm",
+                    showHeatmap && "ring-1 ring-primary"
+                  )}
+                  onClick={() => setShowHeatmap((p) => !p)}
+                  title={showHeatmap ? "Hide delivery heatmap" : "Show delivery heatmap"}
+                >
+                  <Flame className="h-3.5 w-3.5" />
+                </Button>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className={cn(
+                    "h-7 w-7 bg-background/90 backdrop-blur-sm border-border/50 shadow-sm",
+                    !!followVehicleId && "ring-1 ring-primary"
+                  )}
+                  onClick={() => {
+                    if (followVehicleId) {
+                      setFollowVehicleId(null);
+                    } else if (selectedVehicleId) {
+                      setFollowVehicleId(selectedVehicleId);
+                    } else if (vehicles.length > 0) {
+                      setFollowVehicleId(vehicles[0].id);
+                    }
+                  }}
+                  title={followVehicleId ? "Stop following" : "Follow selected vehicle"}
+                >
+                  <Crosshair className="h-3.5 w-3.5" />
+                </Button>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className={cn(
+                    "h-7 w-7 bg-background/90 backdrop-blur-sm border-border/50 shadow-sm",
                     panelOpen && panelMode === "geofences" && "ring-1 ring-primary"
                   )}
                   onClick={() => {

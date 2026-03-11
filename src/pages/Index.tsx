@@ -329,7 +329,7 @@ const Index = () => {
             <div className="col-span-2 space-y-4">
               <div className="flex items-center gap-2">
                 <Truck className="h-5 w-5 text-primary" />
-                <span className="font-display text-lg font-bold">Logistics Platform</span>
+                <span className="font-display text-lg font-bold">3BI.AI</span>
               </div>
               <p className="text-sm text-muted-foreground max-w-xs">
                 AI-powered logistics optimization for modern delivery teams.

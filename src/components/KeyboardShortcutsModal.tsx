@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Keyboard } from "lucide-react";
 
@@ -13,19 +14,58 @@ const shortcuts = [
   { keys: ["Esc"], description: "Close modal / panel" },
 ];
 
+const goMap: Record<string, string> = {
+  d: "/dashboard",
+  f: "/fleet",
+  r: "/routes",
+  s: "/shipments",
+  a: "/analytics",
+};
+
 const KeyboardShortcutsModal = () => {
   const [open, setOpen] = useState(false);
+  const navigate = useNavigate();
+  const pendingG = useRef(false);
+  const gTimer = useRef<ReturnType<typeof setTimeout>>();
+
+  const isInput = useCallback((e: KeyboardEvent) => {
+    const t = e.target as HTMLElement;
+    return t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t.isContentEditable;
+  }, []);
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (e.key === "?" && !e.ctrlKey && !e.metaKey && !(e.target instanceof HTMLInputElement) && !(e.target instanceof HTMLTextAreaElement)) {
+      if (isInput(e)) return;
+
+      if (e.key === "?" && !e.ctrlKey && !e.metaKey) {
         e.preventDefault();
         setOpen(true);
+        return;
+      }
+
+      if (e.key.toLowerCase() === "g" && !e.ctrlKey && !e.metaKey) {
+        pendingG.current = true;
+        clearTimeout(gTimer.current);
+        gTimer.current = setTimeout(() => { pendingG.current = false; }, 800);
+        return;
+      }
+
+      if (pendingG.current) {
+        const dest = goMap[e.key.toLowerCase()];
+        if (dest) {
+          e.preventDefault();
+          navigate(dest);
+        }
+        pendingG.current = false;
+        clearTimeout(gTimer.current);
       }
     };
     window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, []);
+    return () => {
+      window.removeEventListener("keydown", handler);
+      clearTimeout(gTimer.current);
+    };
+  }, [navigate, isInput]);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>

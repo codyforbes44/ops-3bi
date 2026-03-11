@@ -43,7 +43,7 @@ const QuickActionsBar = () => {
             />
           )}
         </AnimatePresence>
-        <div className="fixed bottom-36 right-4 z-50 flex flex-col items-end gap-2">
+        <div className="fixed bottom-[calc(var(--bottom-nav-height)+4.5rem)] right-4 z-50 flex flex-col items-end gap-2">
           <AnimatePresence>
             {fabOpen && actions.map((a, i) => {
               const Icon = a.icon;

@@ -41,7 +41,7 @@ const ChatPanel = ({
         {messages.length === 0 && (
           <div className="text-center py-12 text-muted-foreground text-sm">
             <MessageCircle className="h-8 w-8 mx-auto mb-2 opacity-40" />
-            <p>Hi! How can I help you with 3BI.AI?</p>
+            <p>Hi! I'm your Fleet Copilot. Ask me about your vehicles, deliveries, routes, or anything else!</p>
           </div>
         )}
         {messages.map((msg, i) => (

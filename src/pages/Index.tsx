@@ -364,7 +364,7 @@ const Index = () => {
           </div>
           {/* Bottom bar */}
           <div className="border-t pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground">
-            <span>© 2026 Logistics Platform. All rights reserved.</span>
+            <span>© 2026 3BI.AI. All rights reserved.</span>
             <div className="flex items-center gap-4">
               {[{ icon: Shield, label: "SOC 2" }, { icon: Lock, label: "256-bit SSL" }, { icon: Globe, label: "GDPR" }].map((b) => (
                 <div key={b.label} className="flex items-center gap-1">

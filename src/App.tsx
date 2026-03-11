@@ -53,6 +53,7 @@ const App = () => (
                   <Route path="/crm" element={<ProtectedRoute allowedRoles={["admin", "dispatcher"]}><CRM /></ProtectedRoute>} />
                   <Route path="/erp" element={<ProtectedRoute allowedRoles={["admin", "dispatcher"]}><ERP /></ProtectedRoute>} />
                   <Route path="/violations" element={<ProtectedRoute><GeofenceViolations /></ProtectedRoute>} />
+                  <Route path="/track/:trackingId" element={<Track />} />
                   <Route path="*" element={<NotFound />} />
                 </Routes>
               </Suspense>

@@ -5,7 +5,7 @@ import "mapbox-gl/dist/mapbox-gl.css";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, Navigation, Truck, PanelRightOpen, PanelRightClose, Shield, Route } from "lucide-react";
+import { Search, Navigation, Truck, PanelRightOpen, PanelRightClose, Shield, Route, Crosshair, Flame } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { MAPBOX_TOKEN } from "@/lib/mapbox";

@@ -45,7 +45,16 @@ const Dashboard = () => {
     <DashboardLayout>
       <OnboardingWizard open={showOnboardingWizard} onComplete={() => setShowOnboarding(false)} />
       <div className="space-y-5 sm:space-y-6 pb-20">
-        <PageHeader title="Operations Dashboard" subtitle={`Welcome back, ${profile?.full_name || "User"}`} />
+        <div className="flex items-center gap-3">
+          <PageHeader title="Operations Dashboard" subtitle={`Welcome back, ${profile?.full_name || "User"}`} />
+          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-success/10 border border-success/20">
+            <span className="relative flex h-2 w-2">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-success opacity-75" />
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-success" />
+            </span>
+            <span className="text-[10px] font-semibold text-success uppercase tracking-wider">Live</span>
+          </div>
+        </div>
 
         {/* Fleet Health Gauge + Hero KPI Cards */}
         <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-4">

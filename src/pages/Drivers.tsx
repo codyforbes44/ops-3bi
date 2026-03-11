@@ -3,19 +3,15 @@ import DashboardLayout from "@/components/layout/DashboardLayout";
 import StatusBadge from "@/components/dashboard/StatusBadge";
 import PageHeader from "@/components/layout/PageHeader";
 import { AdaptiveDialog } from "@/components/ui/adaptive-dialog";
-import { DataCard } from "@/components/ui/data-card";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
 import {
-  Plus, Users, Search, Star, Trophy, UserPlus, Phone, Mail,
-  MapPin, TrendingUp, Clock, CheckCircle2, AlertCircle,
+  Plus, Users, Search, Star, UserPlus, Phone, Mail,
 } from "lucide-react";
 import { Area, AreaChart, ResponsiveContainer } from "recharts";
 import { useDrivers, useAddDriver } from "@/hooks/useDrivers";

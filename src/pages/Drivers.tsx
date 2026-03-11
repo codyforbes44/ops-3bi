@@ -3,19 +3,15 @@ import DashboardLayout from "@/components/layout/DashboardLayout";
 import StatusBadge from "@/components/dashboard/StatusBadge";
 import PageHeader from "@/components/layout/PageHeader";
 import { AdaptiveDialog } from "@/components/ui/adaptive-dialog";
-import { DataCard } from "@/components/ui/data-card";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
 import {
-  Plus, Users, Search, Star, Trophy, UserPlus, Phone, Mail,
-  MapPin, TrendingUp, Clock, CheckCircle2, AlertCircle,
+  Plus, Users, Search, Star, UserPlus, Phone, Mail,
 } from "lucide-react";
 import { Area, AreaChart, ResponsiveContainer } from "recharts";
 import { useDrivers, useAddDriver } from "@/hooks/useDrivers";
@@ -198,110 +194,139 @@ const Drivers = () => {
           )}
         </AdaptiveDialog>
 
-        {/* Main Content: Cards + Leaderboard */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-          {/* Driver Cards */}
-          <div className="lg:col-span-2">
-            {isLoading ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {Array.from({ length: 4 }).map((_, i) => (
-                  <Card key={i} className="animate-pulse"><CardContent className="p-5 h-48" /></Card>
-                ))}
-              </div>
-            ) : filteredDrivers.length === 0 ? (
-              <Card>
-                <CardContent className="py-12 text-center text-muted-foreground">
-                  <Users className="h-10 w-10 mx-auto mb-3 opacity-30" />
-                  <p className="font-medium">No drivers found</p>
-                  <p className="text-xs mt-1">{search ? "Try a different search." : "Add your first driver."}</p>
-                  {!search && <Button size="sm" className="mt-3" onClick={() => setOpen(true)}>Add Driver</Button>}
-                </CardContent>
-              </Card>
-            ) : (
-              <motion.div variants={container} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {filteredDrivers.map((d) => {
-                  const rating = mockRating();
-                  const deliveries = mockDeliveries();
-                  const sparkData = mockSparkData();
-                  const si = statusIndicator[d.status] || statusIndicator.offline;
-                  return (
-                    <motion.div key={d.id} variants={item}>
-                      <Card className="hover:shadow-md transition-shadow cursor-pointer group" onClick={() => setDetailDriver(d)}>
-                        <CardContent className="p-4 space-y-3">
-                          <div className="flex items-start justify-between">
-                            <div className="flex items-center gap-3">
-                              <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0 group-hover:bg-primary/20 transition-colors">
-                                <Users className="h-5 w-5 text-primary" />
-                              </div>
-                              <div>
-                                <p className="font-medium text-sm">{d.full_name}</p>
-                                <div className="flex items-center gap-1 mt-0.5">
-                                  {Array.from({ length: 5 }).map((_, i) => (
-                                    <Star key={i} className={cn("h-3 w-3", i < Math.round(rating) ? "fill-warning text-warning" : "text-muted")} />
-                                  ))}
-                                  <span className="text-[10px] text-muted-foreground ml-1">{rating.toFixed(1)}</span>
+        {/* Tabbed Content */}
+        <Tabs defaultValue="overview" className="space-y-4">
+          <TabsList className="w-full sm:w-auto">
+            <TabsTrigger value="overview">Overview</TabsTrigger>
+            <TabsTrigger value="safety">Safety</TabsTrigger>
+            <TabsTrigger value="certifications">Certifications</TabsTrigger>
+            <TabsTrigger value="hos">HOS</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="overview">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+              {/* Driver Cards */}
+              <div className="lg:col-span-2">
+                {isLoading ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {Array.from({ length: 4 }).map((_, i) => (
+                      <Card key={i} className="animate-pulse"><CardContent className="p-5 h-48" /></Card>
+                    ))}
+                  </div>
+                ) : filteredDrivers.length === 0 ? (
+                  <Card>
+                    <CardContent className="py-12 text-center text-muted-foreground">
+                      <Users className="h-10 w-10 mx-auto mb-3 opacity-30" />
+                      <p className="font-medium">No drivers found</p>
+                      <p className="text-xs mt-1">{search ? "Try a different search." : "Add your first driver."}</p>
+                      {!search && <Button size="sm" className="mt-3" onClick={() => setOpen(true)}>Add Driver</Button>}
+                    </CardContent>
+                  </Card>
+                ) : (
+                  <motion.div variants={container} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {filteredDrivers.map((d) => {
+                      const rating = mockRating();
+                      const deliveries = mockDeliveries();
+                      const sparkData = mockSparkData();
+                      const si = statusIndicator[d.status] || statusIndicator.offline;
+                      return (
+                        <motion.div key={d.id} variants={item}>
+                          <Card className="hover:shadow-md transition-shadow cursor-pointer group" onClick={() => setDetailDriver(d)}>
+                            <CardContent className="p-4 space-y-3">
+                              <div className="flex items-start justify-between">
+                                <div className="flex items-center gap-3">
+                                  <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0 group-hover:bg-primary/20 transition-colors">
+                                    <Users className="h-5 w-5 text-primary" />
+                                  </div>
+                                  <div>
+                                    <p className="font-medium text-sm">{d.full_name}</p>
+                                    <div className="flex items-center gap-1 mt-0.5">
+                                      {Array.from({ length: 5 }).map((_, i) => (
+                                        <Star key={i} className={cn("h-3 w-3", i < Math.round(rating) ? "fill-warning text-warning" : "text-muted")} />
+                                      ))}
+                                      <span className="text-[10px] text-muted-foreground ml-1">{rating.toFixed(1)}</span>
+                                    </div>
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-1.5">
+                                  <div className={cn("h-2 w-2 rounded-full", si.color)} />
+                                  <span className="text-[10px] text-muted-foreground">{si.label}</span>
                                 </div>
                               </div>
-                            </div>
-                            <div className="flex items-center gap-1.5">
-                              <div className={cn("h-2 w-2 rounded-full", si.color)} />
-                              <span className="text-[10px] text-muted-foreground">{si.label}</span>
-                            </div>
-                          </div>
 
-                          <div className="grid grid-cols-2 gap-2 text-center">
-                            <div className="p-2 rounded-lg bg-muted/50">
-                              <p className="text-sm font-bold">{deliveries}</p>
-                              <p className="text-[9px] text-muted-foreground">Deliveries</p>
-                            </div>
-                            <div className="p-2 rounded-lg bg-muted/50">
-                              <p className="text-sm font-bold">{mockOnTime()}%</p>
-                              <p className="text-[9px] text-muted-foreground">On-Time</p>
-                            </div>
-                          </div>
+                              <div className="grid grid-cols-2 gap-2 text-center">
+                                <div className="p-2 rounded-lg bg-muted/50">
+                                  <p className="text-sm font-bold">{deliveries}</p>
+                                  <p className="text-[9px] text-muted-foreground">Deliveries</p>
+                                </div>
+                                <div className="p-2 rounded-lg bg-muted/50">
+                                  <p className="text-sm font-bold">{mockOnTime()}%</p>
+                                  <p className="text-[9px] text-muted-foreground">On-Time</p>
+                                </div>
+                              </div>
 
-                          {/* Sparkline */}
-                          <div className="h-8 -mx-1">
-                            <ResponsiveContainer width="100%" height="100%">
-                              <AreaChart data={sparkData.map((v, i) => ({ x: i, y: v }))}>
-                                <defs>
-                                  <linearGradient id={`spark-${d.id}`} x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.2} />
-                                    <stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity={0} />
-                                  </linearGradient>
-                                </defs>
-                                <Area type="monotone" dataKey="y" stroke="hsl(var(--primary))" strokeWidth={1.5} fill={`url(#spark-${d.id})`} dot={false} />
-                              </AreaChart>
-                            </ResponsiveContainer>
-                          </div>
+                              {/* Sparkline */}
+                              <div className="h-8 -mx-1">
+                                <ResponsiveContainer width="100%" height="100%">
+                                  <AreaChart data={sparkData.map((v, i) => ({ x: i, y: v }))}>
+                                    <defs>
+                                      <linearGradient id={`spark-${d.id}`} x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.2} />
+                                        <stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity={0} />
+                                      </linearGradient>
+                                    </defs>
+                                    <Area type="monotone" dataKey="y" stroke="hsl(var(--primary))" strokeWidth={1.5} fill={`url(#spark-${d.id})`} dot={false} />
+                                  </AreaChart>
+                                </ResponsiveContainer>
+                              </div>
 
-                          <div className="flex items-center gap-3 text-[10px] text-muted-foreground">
-                            {d.email && <span className="flex items-center gap-0.5 truncate"><Mail className="h-3 w-3 shrink-0" />{d.email}</span>}
-                            {d.phone && <span className="flex items-center gap-0.5"><Phone className="h-3 w-3 shrink-0" />{d.phone}</span>}
-                          </div>
-                        </CardContent>
-                      </Card>
-                    </motion.div>
-                  );
-                })}
+                              <div className="flex items-center gap-3 text-[10px] text-muted-foreground">
+                                {d.email && <span className="flex items-center gap-0.5 truncate"><Mail className="h-3 w-3 shrink-0" />{d.email}</span>}
+                                {d.phone && <span className="flex items-center gap-0.5"><Phone className="h-3 w-3 shrink-0" />{d.phone}</span>}
+                              </div>
+                            </CardContent>
+                          </Card>
+                        </motion.div>
+                      );
+                    })}
+                  </motion.div>
+                )}
+              </div>
+
+              {/* Safety Leaderboard */}
+              <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2 }}>
+                <DriverLeaderboard drivers={drivers} />
               </motion.div>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="safety">
+            {drivers.length > 0 ? <DriverScorecards drivers={drivers} /> : (
+              <Card><CardContent className="py-12 text-center text-muted-foreground">
+                <Users className="h-10 w-10 mx-auto mb-3 opacity-30" />
+                <p className="font-medium">No driver data available</p>
+              </CardContent></Card>
             )}
-          </div>
+          </TabsContent>
 
-          {/* Safety Leaderboard */}
-          <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2 }}>
-            <DriverLeaderboard drivers={drivers} />
-          </motion.div>
-        </div>
+          <TabsContent value="certifications">
+            {drivers.length > 0 ? <DriverCertifications drivers={drivers} /> : (
+              <Card><CardContent className="py-12 text-center text-muted-foreground">
+                <Users className="h-10 w-10 mx-auto mb-3 opacity-30" />
+                <p className="font-medium">No driver data available</p>
+              </CardContent></Card>
+            )}
+          </TabsContent>
 
-        {/* Driver Safety Scorecards */}
-        {drivers.length > 0 && <DriverScorecards drivers={drivers} />}
-
-        {/* HOS Timeline */}
-        {drivers.length > 0 && <HOSTimeline drivers={drivers} />}
-
-        {/* Certifications */}
-        {drivers.length > 0 && <DriverCertifications drivers={drivers} />}
+          <TabsContent value="hos">
+            {drivers.length > 0 ? <HOSTimeline drivers={drivers} /> : (
+              <Card><CardContent className="py-12 text-center text-muted-foreground">
+                <Users className="h-10 w-10 mx-auto mb-3 opacity-30" />
+                <p className="font-medium">No driver data available</p>
+              </CardContent></Card>
+            )}
+          </TabsContent>
+        </Tabs>
       </div>
     </DashboardLayout>
   );

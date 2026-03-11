@@ -63,6 +63,8 @@ const RouteMapSection = () => {
   const [panelOpen, setPanelOpen] = useState(true);
   const [panelMode, setPanelMode] = useState<"vehicles" | "geofences">("vehicles");
   const [showTrails, setShowTrails] = useState(true);
+  const [followVehicleId, setFollowVehicleId] = useState<string | null>(null);
+  const [showHeatmap, setShowHeatmap] = useState(false);
   const [drawerVehicleId, setDrawerVehicleId] = useState<string | null>(null);
   const mapContainer = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);

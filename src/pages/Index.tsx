@@ -92,7 +92,7 @@ const Index = () => {
         <div className="container flex h-14 sm:h-16 items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-2">
             <Truck className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
-            <span className="font-display text-lg sm:text-xl font-bold">Logistics Platform</span>
+            <span className="font-display text-lg sm:text-xl font-bold">3BI.AI</span>
           </div>
           <div className="flex items-center gap-2 sm:gap-3">
             <ThemeToggle />
@@ -329,7 +329,7 @@ const Index = () => {
             <div className="col-span-2 space-y-4">
               <div className="flex items-center gap-2">
                 <Truck className="h-5 w-5 text-primary" />
-                <span className="font-display text-lg font-bold">Logistics Platform</span>
+                <span className="font-display text-lg font-bold">3BI.AI</span>
               </div>
               <p className="text-sm text-muted-foreground max-w-xs">
                 AI-powered logistics optimization for modern delivery teams.
@@ -364,7 +364,7 @@ const Index = () => {
           </div>
           {/* Bottom bar */}
           <div className="border-t pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground">
-            <span>© 2026 Logistics Platform. All rights reserved.</span>
+            <span>© 2026 3BI.AI. All rights reserved.</span>
             <div className="flex items-center gap-4">
               {[{ icon: Shield, label: "SOC 2" }, { icon: Lock, label: "256-bit SSL" }, { icon: Globe, label: "GDPR" }].map((b) => (
                 <div key={b.label} className="flex items-center gap-1">

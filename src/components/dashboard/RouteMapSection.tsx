@@ -5,7 +5,7 @@ import "mapbox-gl/dist/mapbox-gl.css";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, Navigation, Truck, PanelRightOpen, PanelRightClose, Shield, Route } from "lucide-react";
+import { Search, Navigation, Truck, PanelRightOpen, PanelRightClose, Shield, Route, Crosshair, Flame } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { MAPBOX_TOKEN } from "@/lib/mapbox";
@@ -63,6 +63,8 @@ const RouteMapSection = () => {
   const [panelOpen, setPanelOpen] = useState(true);
   const [panelMode, setPanelMode] = useState<"vehicles" | "geofences">("vehicles");
   const [showTrails, setShowTrails] = useState(true);
+  const [followVehicleId, setFollowVehicleId] = useState<string | null>(null);
+  const [showHeatmap, setShowHeatmap] = useState(false);
   const [drawerVehicleId, setDrawerVehicleId] = useState<string | null>(null);
   const mapContainer = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
@@ -505,6 +507,63 @@ const RouteMapSection = () => {
     });
   }, [vehicles, geofences]);
 
+  // Follow vehicle mode: auto-pan to selected vehicle
+  useEffect(() => {
+    if (!followVehicleId || !mapRef.current) return;
+    const v = vehicles.find((v) => v.id === followVehicleId);
+    if (v) {
+      mapRef.current.easeTo({ center: [v.lng, v.lat], duration: 600 });
+    }
+  }, [vehicles, followVehicleId]);
+
+  // Heatmap layer for delivery density
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    const addHeatmap = () => {
+      if (!map.getSource("delivery-heat")) {
+        const features = pins.map((p) => ({
+          type: "Feature" as const,
+          properties: {},
+          geometry: { type: "Point" as const, coordinates: [p.lng, p.lat] },
+        }));
+        map.addSource("delivery-heat", {
+          type: "geojson",
+          data: { type: "FeatureCollection", features },
+        });
+        map.addLayer({
+          id: "delivery-heatmap",
+          type: "heatmap",
+          source: "delivery-heat",
+          paint: {
+            "heatmap-radius": 30,
+            "heatmap-opacity": 0.6,
+            "heatmap-intensity": 1,
+            "heatmap-color": [
+              "interpolate", ["linear"], ["heatmap-density"],
+              0, "rgba(0,0,255,0)",
+              0.2, "royalblue",
+              0.4, "cyan",
+              0.6, "lime",
+              0.8, "yellow",
+              1, "red",
+            ],
+          },
+          layout: { visibility: showHeatmap ? "visible" : "none" },
+        });
+      } else {
+        if (map.getLayer("delivery-heatmap")) {
+          map.setLayoutProperty("delivery-heatmap", "visibility", showHeatmap ? "visible" : "none");
+        }
+      }
+    };
+
+    if (map.isStyleLoaded()) addHeatmap();
+    map.on("style.load", addHeatmap);
+    return () => { map.off("style.load", addHeatmap); };
+  }, [showHeatmap]);
+
   const movingCount = vehicles.filter((v) => v.status === "moving").length;
 
   return (
@@ -563,6 +622,38 @@ const RouteMapSection = () => {
                   title={showTrails ? "Hide vehicle trails" : "Show vehicle trails"}
                 >
                   <Route className="h-3.5 w-3.5" />
+                </Button>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className={cn(
+                    "h-7 w-7 bg-background/90 backdrop-blur-sm border-border/50 shadow-sm",
+                    showHeatmap && "ring-1 ring-primary"
+                  )}
+                  onClick={() => setShowHeatmap((p) => !p)}
+                  title={showHeatmap ? "Hide delivery heatmap" : "Show delivery heatmap"}
+                >
+                  <Flame className="h-3.5 w-3.5" />
+                </Button>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className={cn(
+                    "h-7 w-7 bg-background/90 backdrop-blur-sm border-border/50 shadow-sm",
+                    !!followVehicleId && "ring-1 ring-primary"
+                  )}
+                  onClick={() => {
+                    if (followVehicleId) {
+                      setFollowVehicleId(null);
+                    } else if (selectedVehicleId) {
+                      setFollowVehicleId(selectedVehicleId);
+                    } else if (vehicles.length > 0) {
+                      setFollowVehicleId(vehicles[0].id);
+                    }
+                  }}
+                  title={followVehicleId ? "Stop following" : "Follow selected vehicle"}
+                >
+                  <Crosshair className="h-3.5 w-3.5" />
                 </Button>
                 <Button
                   variant="outline"

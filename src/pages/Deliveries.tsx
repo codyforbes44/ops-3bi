@@ -43,12 +43,21 @@ const columns: Column<Delivery>[] = [
   { header: "Delivered", cell: (d) => d.delivered_at ? format(new Date(d.delivered_at), "MMM d, HH:mm") : "—" },
   { header: "Recipient", cell: (d) => d.recipient_name || "—" },
   { header: "Proof", cell: (d) => d.proof_of_delivery_url ? <Badge variant="default" className="text-xs"><Image className="h-3 w-3 mr-1" />Photo</Badge> : <span className="text-muted-foreground">—</span> },
-  { header: "Actions", cell: (d) => (
-    <div className="flex gap-1">
-      <Button variant="ghost" size="icon" className="h-7 w-7"><RefreshCw className="h-3 w-3" /></Button>
-      <Button variant="ghost" size="icon" className="h-7 w-7"><UserPlus className="h-3 w-3" /></Button>
-    </div>
-  )},
+  { header: "Actions", cell: (d) => {
+    const handleShare = () => {
+      const token = (d as any).tracking_token;
+      if (token) {
+        navigator.clipboard.writeText(`${window.location.origin}/track/${token}`);
+        import("sonner").then(({ toast }) => toast.success("Tracking link copied!"));
+      }
+    };
+    return (
+      <div className="flex gap-1">
+        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={handleShare} title="Share tracking link"><Share2 className="h-3 w-3" /></Button>
+        <Button variant="ghost" size="icon" className="h-7 w-7"><RefreshCw className="h-3 w-3" /></Button>
+      </div>
+    );
+  }},
 ];
 
 const Deliveries = () => {

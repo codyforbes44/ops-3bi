@@ -1,0 +1,19 @@
+{
+  "name": "3BI.AI — Logistics Intelligence",
+  "short_name": "3BI.AI",
+  "description": "AI-powered route optimization, fleet management, and real-time delivery tracking.",
+  "start_url": "/dashboard",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#2563eb",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "48x48",
+      "type": "image/x-icon"
+    }
+  ],
+  "categories": ["business", "productivity"],
+  "lang": "en"
+}

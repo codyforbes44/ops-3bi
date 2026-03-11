@@ -507,9 +507,64 @@ const RouteMapSection = () => {
     });
   }, [vehicles, geofences]);
 
-  const movingCount = vehicles.filter((v) => v.status === "moving").length;
+  // Follow vehicle mode: auto-pan to selected vehicle
+  useEffect(() => {
+    if (!followVehicleId || !mapRef.current) return;
+    const v = vehicles.find((v) => v.id === followVehicleId);
+    if (v) {
+      mapRef.current.easeTo({ center: [v.lng, v.lat], duration: 600 });
+    }
+  }, [vehicles, followVehicleId]);
 
-  return (
+  // Heatmap layer for delivery density
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    const addHeatmap = () => {
+      if (!map.getSource("delivery-heat")) {
+        const features = pins.map((p) => ({
+          type: "Feature" as const,
+          properties: {},
+          geometry: { type: "Point" as const, coordinates: [p.lng, p.lat] },
+        }));
+        map.addSource("delivery-heat", {
+          type: "geojson",
+          data: { type: "FeatureCollection", features },
+        });
+        map.addLayer({
+          id: "delivery-heatmap",
+          type: "heatmap",
+          source: "delivery-heat",
+          paint: {
+            "heatmap-radius": 30,
+            "heatmap-opacity": 0.6,
+            "heatmap-intensity": 1,
+            "heatmap-color": [
+              "interpolate", ["linear"], ["heatmap-density"],
+              0, "rgba(0,0,255,0)",
+              0.2, "royalblue",
+              0.4, "cyan",
+              0.6, "lime",
+              0.8, "yellow",
+              1, "red",
+            ],
+          },
+          layout: { visibility: showHeatmap ? "visible" : "none" },
+        });
+      } else {
+        if (map.getLayer("delivery-heatmap")) {
+          map.setLayoutProperty("delivery-heatmap", "visibility", showHeatmap ? "visible" : "none");
+        }
+      }
+    };
+
+    if (map.isStyleLoaded()) addHeatmap();
+    map.on("style.load", addHeatmap);
+    return () => { map.off("style.load", addHeatmap); };
+  }, [showHeatmap]);
+
+  const movingCount = vehicles.filter((v) => v.status === "moving").length;
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}

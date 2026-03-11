@@ -121,8 +121,9 @@ const NotificationCenter = () => {
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-6 w-6 shrink-0 opacity-0 group-hover:opacity-100"
+                          className="h-6 w-6 shrink-0 opacity-60 hover:opacity-100 md:opacity-0 md:group-hover:opacity-100"
                           onClick={(e) => { e.stopPropagation(); dismiss(n.id); }}
+                          aria-label="Dismiss notification"
                         >
                           <X className="h-3 w-3" />
                         </Button>

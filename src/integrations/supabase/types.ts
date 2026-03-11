@@ -361,6 +361,7 @@ export type Database = {
           shipment_id: string
           signature_url: string | null
           status: Database["public"]["Enums"]["delivery_status"]
+          tracking_token: string | null
           updated_at: string
         }
         Insert: {
@@ -376,6 +377,7 @@ export type Database = {
           shipment_id: string
           signature_url?: string | null
           status?: Database["public"]["Enums"]["delivery_status"]
+          tracking_token?: string | null
           updated_at?: string
         }
         Update: {
@@ -391,6 +393,7 @@ export type Database = {
           shipment_id?: string
           signature_url?: string | null
           status?: Database["public"]["Enums"]["delivery_status"]
+          tracking_token?: string | null
           updated_at?: string
         }
         Relationships: [

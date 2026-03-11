@@ -23,6 +23,7 @@ const CRM = lazy(() => import("./pages/CRM"));
 const ERP = lazy(() => import("./pages/ERP"));
 const Demo = lazy(() => import("./pages/Demo"));
 const GeofenceViolations = lazy(() => import("./pages/GeofenceViolations"));
+const Track = lazy(() => import("./pages/Track"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 const queryClient = new QueryClient();

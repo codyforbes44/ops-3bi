@@ -30,7 +30,7 @@ const ChatPanel = ({
       <div className="flex items-center justify-between px-4 py-3 border-b bg-primary text-primary-foreground shrink-0">
         <div className="flex items-center gap-2">
           <MessageCircle className="h-5 w-5" />
-          <span className="font-display font-semibold text-sm">3BI.AI Support</span>
+          <span className="font-display font-semibold text-sm">3BI.AI Fleet Copilot</span>
         </div>
         <button onClick={onClose} className="hover:opacity-80 h-10 w-10 flex items-center justify-center">
           <X className="h-4 w-4" />

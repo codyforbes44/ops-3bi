@@ -12,7 +12,7 @@ import { toast } from "sonner";
 
 type Msg = { role: "user" | "assistant"; content: string };
 
-const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/support-chat`;
+const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/fleet-copilot`;
 
 const ChatPanel = ({
   messages, input, setInput, isLoading, send, onClose,
